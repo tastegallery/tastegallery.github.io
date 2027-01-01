@@ -1,6 +1,6 @@
 import { emptyWeek, isWeekStart, type Song, type Weeks } from "./weeks"
 
-// Every TasteList site publishes its songs at /weeks.json. A friend is the
+// Every TasteGallery site publishes its songs at /weeks.json. A friend is the
 // address of their site, and their songs are read straight from it.
 
 const USERNAME = /^[a-z\d](?:[a-z\d-]{0,38})$/i
@@ -69,7 +69,7 @@ export async function loadFriend(site: string): Promise<Weeks> {
     throw new Error(`Couldn't reach ${name}'s site.`)
   }
   const body: unknown = res.ok ? await res.json().catch(() => null) : null
-  if (!body || typeof body !== "object") throw new Error(`${name} hasn't published a TasteList yet.`)
+  if (!body || typeof body !== "object") throw new Error(`${name} hasn't published a TasteGallery yet.`)
   const weeks = cleanWeeks(body, site)
   loaded.set(site, weeks)
   return weeks

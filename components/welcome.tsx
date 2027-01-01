@@ -8,20 +8,19 @@ import { changeUsername, logIn, logOut } from "@/lib/account"
 const roboto = Roboto({ weight: "500", subsets: ["latin"] })
 
 export const field = "w-full rounded-none border-b border-black/30 bg-transparent pb-2 font-serif text-2xl outline-none placeholder:text-black/30 focus:border-black"
-export const primary = "rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40"
 
 export function UsernameField({ label, value }: { label: string; value?: string }) {
   return <input name="username" required autoFocus aria-label={label} placeholder="Username" defaultValue={value} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} className={field} />
 }
 
-/** Google's own sign-in button: its colours, mark and wording are set by Google's branding rules. */
+/** Google's sign-in button, with its own mark, font and wording. Filled, it matches Google's dark version. */
 function GoogleButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={roboto.className + " flex h-11 items-center gap-3 rounded border border-[#747775] bg-white px-4 text-[15px] tracking-[0.25px] text-[#1f1f1f] transition-colors hover:bg-[#f7f8f8] active:bg-[#eeeeee] disabled:opacity-40"}
+      className={roboto.className + " btn btn-google"}
     >
       <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden>
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -35,7 +34,7 @@ function GoogleButton({ disabled, onClick }: { disabled: boolean; onClick: () =>
 }
 
 /** The first thing a visitor sees: logging in, then choosing a username the first time. */
-export function Welcome({ nameless, problem, onNamed }: { nameless: boolean; problem: string; onNamed: () => Promise<void> }) {
+export function Welcome({ nameless, invite, problem, onNamed }: { nameless: boolean; invite: string; problem: string; onNamed: () => Promise<void> }) {
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState(problem)
 
@@ -53,7 +52,7 @@ export function Welcome({ nameless, problem, onNamed }: { nameless: boolean; pro
   return (
     <main className="grid min-h-svh place-items-center px-6 py-12">
       <div className="flex w-full max-w-[340px] flex-col items-center text-center">
-        <h1 className="font-serif text-5xl tracking-[-0.02em]">TasteList</h1>
+        <h1 className="font-serif text-5xl tracking-[-0.02em]">TasteGallery</h1>
         {nameless ? (
           <form
             className="mt-12 w-full text-left text-sm"
@@ -68,19 +67,19 @@ export function Welcome({ nameless, problem, onNamed }: { nameless: boolean; pro
           >
             <UsernameField label="Choose a username" />
             {note && <p role="alert" className="mt-4">{note}</p>}
-            <div className="mt-6 flex items-center gap-5">
-              <button type="submit" disabled={busy} className={primary}>
+            <div className="mt-6 flex items-center gap-2">
+              <button type="submit" disabled={busy} className="btn">
                 Save username
               </button>
-              <button type="button" disabled={busy} onClick={() => attempt(logOut)} className="line-button">
+              <button type="button" disabled={busy} onClick={() => attempt(logOut)} className="btn btn-s">
                 Log out
               </button>
             </div>
-            <p className="mt-6 text-[13px] text-black/60">Friends add you by this name. Anyone who knows it can see your songs and your picture, which starts as your Google photo. You can change both later.</p>
+            <p className="mt-6 text-[13px] text-black/60">Friends add you by this name, and only friends see your songs. Your Google photo is your picture. You can change both later.</p>
           </form>
         ) : (
           <>
-            <p className="mt-3 mb-10 text-black/60">Your six favorite songs, every week.</p>
+            <p className="mt-3 mb-10 text-black/60">{invite ? `Log in to add ${invite}.` : "Add your six songs a week."}</p>
             <GoogleButton disabled={busy} onClick={() => attempt(logIn)} />
             {note && <p role="alert" className="mt-5 text-sm">{note}</p>}
           </>

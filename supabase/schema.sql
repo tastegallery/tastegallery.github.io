@@ -1,4 +1,4 @@
--- TasteList's database. Run once in a new Supabase project (SQL Editor).
+-- TasteGallery's database. Run once in a new Supabase project (SQL Editor).
 --
 -- The tables are closed to everyone. The site only goes through the functions
 -- below, each of which checks who is asking.
@@ -28,10 +28,13 @@ create table public.friends (
   user_id uuid not null references public.profiles on delete cascade,
   friend_id uuid not null references public.profiles on delete cascade,
   created_at timestamptz not null default now(),
+  accepted_at timestamptz, -- null while it is still a request
   primary key (user_id, friend_id),
   check (user_id <> friend_id)
 );
 create index friends_friend_id on public.friends (friend_id);
+-- One row for two people, whoever asked first.
+create unique index friends_pair on public.friends (least(user_id, friend_id), greatest(user_id, friend_id));
 
 alter table public.profiles enable row level security;
 alter table public.weeks enable row level security;
@@ -43,10 +46,21 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(to_char(week, 'YYYY-MM-DD'), songs), '{}'::jsonb) from public.weeks where user_id = person;
 $$;
 
--- Anyone who knows a username can see that person's songs. Usernames can't be listed.
+-- Two people are friends once a request between them, in either direction, has been accepted.
+create function public.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.friends
+    where accepted_at is not null and ((user_id = a and friend_id = b) or (user_id = b and friend_id = a))
+  );
+$$;
+
+-- Someone's songs, for themselves and their friends only.
 create function public.portfolio(name text) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('username', username, 'avatar', avatar, 'weeks', public.weeks_of(id)) from public.profiles where username = lower(name);
+  select jsonb_build_object('username', username, 'avatar', avatar, 'weeks', public.weeks_of(id))
+  from public.profiles
+  where username = lower(name) and (id = auth.uid() or public.are_friends(id, auth.uid()));
 $$;
 
 create function public.me() returns jsonb
@@ -56,9 +70,19 @@ language sql stable security definer set search_path = '' as $$
     'avatar', p.avatar,
     'weeks', public.weeks_of(p.id),
     'friends', coalesce((
+      select jsonb_agg(jsonb_build_object('username', f.username, 'avatar', f.avatar) order by l.accepted_at)
+      from public.friends l join public.profiles f on f.id = case when l.user_id = p.id then l.friend_id else l.user_id end
+      where p.id in (l.user_id, l.friend_id) and l.accepted_at is not null
+    ), '[]'::jsonb),
+    'requests', coalesce((
       select jsonb_agg(jsonb_build_object('username', f.username, 'avatar', f.avatar) order by l.created_at)
+      from public.friends l join public.profiles f on f.id = l.user_id
+      where l.friend_id = p.id and l.accepted_at is null
+    ), '[]'::jsonb),
+    'sent', coalesce((
+      select jsonb_agg(f.username order by l.created_at)
       from public.friends l join public.profiles f on f.id = l.friend_id
-      where l.user_id = p.id
+      where l.user_id = p.id and l.accepted_at is null
     ), '[]'::jsonb)
   ) from public.profiles p where p.id = auth.uid();
 $$;
@@ -76,23 +100,44 @@ begin
   end if;
 end $$;
 
-create function public.add_friend(name text) returns text
+-- Asks someone to be friends. If they had already asked, this accepts. Returns 'friends' or 'sent'.
+create function public.request_friend(name text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
-  person public.profiles;
+  me uuid := auth.uid();
+  person uuid;
 begin
-  if auth.uid() is null then raise exception 'Log in to add friends.'; end if;
-  select * into person from public.profiles where username = lower(name);
-  if person.id is null then raise exception 'Nobody here is called %.', name; end if;
-  if person.id = auth.uid() then raise exception 'That''s you.'; end if;
-  if (select count(*) from public.friends where user_id = auth.uid()) >= 500 then raise exception 'You have reached 500 friends.'; end if;
-  insert into public.friends (user_id, friend_id) values (auth.uid(), person.id) on conflict do nothing;
-  return person.username;
+  if me is null then raise exception 'Log in to add friends.'; end if;
+  if not exists (select 1 from public.profiles where id = me) then raise exception 'Choose a username first.'; end if;
+  select id into person from public.profiles where username = lower(name);
+  if person is null then raise exception 'Nobody here is called %.', name; end if;
+  if person = me then raise exception 'That''s you.'; end if;
+  update public.friends set accepted_at = now() where user_id = person and friend_id = me and accepted_at is null;
+  if public.are_friends(me, person) then return 'friends'; end if;
+  if (select count(*) from public.friends where user_id = me) >= 500 then raise exception 'You have reached 500 friends.'; end if;
+  insert into public.friends (user_id, friend_id) values (me, person) on conflict do nothing;
+  return 'sent';
 end $$;
 
+-- Accepts or declines a request someone sent to the person asking.
+create function public.answer_request(name text, accept boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  person uuid := (select id from public.profiles where username = lower(name));
+begin
+  if accept then
+    update public.friends set accepted_at = now() where user_id = person and friend_id = auth.uid() and accepted_at is null;
+    if not found and not coalesce(public.are_friends(person, auth.uid()), false) then raise exception 'That request was taken back.'; end if;
+  else
+    delete from public.friends where user_id = person and friend_id = auth.uid() and accepted_at is null;
+  end if;
+end $$;
+
+-- Ends a friendship for both people, or takes back a request.
 create function public.remove_friend(name text) returns void
 language sql security definer set search_path = '' as $$
-  delete from public.friends where user_id = auth.uid() and friend_id = (select id from public.profiles where username = lower(name));
+  delete from public.friends f using public.profiles p
+  where p.username = lower(name) and ((f.user_id = auth.uid() and f.friend_id = p.id) or (f.user_id = p.id and f.friend_id = auth.uid()));
 $$;
 
 -- The photo on the person's Google account, if there is one.
@@ -134,5 +179,4 @@ language sql security definer set search_path = '' as $$
 $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.portfolio(text) to anon, authenticated;
-grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.change_username(text), public.set_avatar(text), public.delete_account() to authenticated;
+grant execute on function public.portfolio(text), public.me(), public.save_week(date, jsonb), public.request_friend(text), public.answer_request(text, boolean), public.remove_friend(text), public.change_username(text), public.set_avatar(text), public.delete_account() to authenticated;

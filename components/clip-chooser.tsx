@@ -3,7 +3,7 @@
 import * as React from "react"
 import { bars, loudness } from "@/lib/waveform"
 import { CLIP, type Song } from "@/lib/weeks"
-import { PlayRing } from "./play-icon"
+import { PlayIcon } from "./play-icon"
 import type { Preview } from "./use-preview"
 
 const clock = (s: number) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0")
@@ -124,12 +124,12 @@ export function ClipChooser({ song, preview, saving, error, onSave, children }: 
 
       {error && <p role="alert" className="mb-3 font-semibold">{error}</p>}
       {status === "blocked" && <p role="status" className="mb-3 text-sm">Your phone needs one tap in the player below: choose Listen in browser.</p>}
-      <div className={"flex items-center gap-5 text-sm " + (status === "blocked" ? "mb-60" : "")}>
-        <button type="button" aria-label={status === "playing" ? "Pause" : "Play your 15 seconds"} onClick={() => preview.toggle(clip)} className="mr-auto rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-          <PlayRing status={status} progress={progress} size={48} />
+      <div className={"flex items-center gap-2 text-sm " + (status === "blocked" ? "mb-60" : "")}>
+        <button type="button" aria-label={status === "playing" ? "Pause" : "Play your 15 seconds"} onClick={() => preview.toggle(clip)} className="btn btn-icon btn-play mr-auto">
+          <PlayIcon status={status} size={18} />
         </button>
         {children}
-        <button type="button" disabled={saving || !track || status === "failed"} onClick={() => onSave(clip)} className="rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40">
+        <button type="button" disabled={saving || !track || status === "failed"} onClick={() => onSave(clip)} className="btn">
           {saving ? "Saving…" : "Save song"}
         </button>
       </div>

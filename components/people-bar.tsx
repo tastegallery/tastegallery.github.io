@@ -17,6 +17,9 @@ type Props = {
   onView: (id: string | null) => Promise<void>
   /** Adds and opens whoever was typed in. Left out when friends can't be added. */
   onAdd?: (text: string) => Promise<void>
+  /** Opens a window for friends and requests, in place of typing a name here. */
+  onFriends?: () => void
+  requests?: number
   /** Left out when the person being viewed can't be removed. */
   onRemove?: () => Promise<void>
   placeholder: string
@@ -25,7 +28,7 @@ type Props = {
 }
 
 /** One line of names above the index. Choosing one shows that person's songs. */
-export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, onRemove, placeholder, children }: Props) {
+export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, onFriends, requests = 0, onRemove, placeholder, children }: Props) {
   const [adding, setAdding] = React.useState(false)
   const [text, setText] = React.useState("")
   const [busy, setBusy] = React.useState(false)
@@ -76,7 +79,7 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
         {viewing && !known && name(viewing)}
       </nav>
       {onAdd && viewing && !known && (
-        <button type="button" onClick={() => attempt(() => onAdd(viewing.name))} className="line-button shrink-0">
+        <button type="button" onClick={() => attempt(() => onAdd(viewing.name))} className="btn btn-s shrink-0">
           Add friend
         </button>
       )}
@@ -108,13 +111,25 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
             />
           </form>
         ) : (
-          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="-m-1.5 flex shrink-0 items-center gap-1.5 p-1.5 text-black/40 hover:text-black">
+          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="btn btn-s shrink-0">
             <Plus size={15} strokeWidth={1.5} />
             {!friends.length && !viewing && "Add a friend"}
           </button>
         ))}
+      {onFriends && (
+        <button type="button" aria-label={requests ? undefined : "Add a friend"} onClick={onFriends} className={"btn btn-s shrink-0" + (viewing && !requests ? " max-sm:hidden!" : "")}>
+          {requests ? (
+            `${requests} request${requests === 1 ? "" : "s"}`
+          ) : (
+            <>
+              <Plus size={15} strokeWidth={1.5} />
+              {!friends.length && "Add a friend"}
+            </>
+          )}
+        </button>
+      )}
       {viewing && onRemove && !adding && (
-        <button type="button" onClick={() => attempt(onRemove)} className="shrink-0 text-black/40 hover:text-black">
+        <button type="button" onClick={() => attempt(onRemove)} className="btn btn-s shrink-0">
           Remove<span className="max-sm:hidden"> {viewing.name}</span>
         </button>
       )}

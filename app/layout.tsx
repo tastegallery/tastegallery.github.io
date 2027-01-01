@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "TasteList",
-  description: "Six favorite songs for every week.",
+  title: "TasteGallery",
+  description: "Add your six songs a week.",
 }
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#ffffff" }

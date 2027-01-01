@@ -20,35 +20,51 @@ export const supabase = ACCOUNTS ? createClient(url, key, { auth: { flowType: "p
 async function call<T>(name: string, args: object = {}): Promise<T> {
   const { data, error } = await supabase!.rpc(name, args)
   if (!error) return data as T
-  throw new Error(error.code === "P0001" ? error.message : "Couldn't reach TasteList. Check your connection, then try again.")
+  throw new Error(error.code === "P0001" ? error.message : "Couldn't reach TasteGallery. Check your connection, then try again.")
 }
 
 export type Profile = { username: string; avatar: string | null }
-export type Me = Profile & { weeks: Weeks; friends: Profile[] }
-
-// Before pictures were added, the database sent friends as plain names.
-const profile = (p: Profile | string): Profile => (typeof p === "string" ? { username: p, avatar: null } : { username: p.username, avatar: p.avatar ?? null })
+export type Me = Profile & {
+  weeks: Weeks
+  friends: Profile[]
+  /** People waiting for an answer. */
+  requests: Profile[]
+  /** Usernames that haven't answered yet. */
+  sent: string[]
+}
 
 export async function loadMe(): Promise<Me | null> {
-  const me = await call<(Profile & { weeks: unknown; friends: (Profile | string)[] }) | null>("me")
-  return me && { ...profile(me), weeks: cleanWeeks(me.weeks), friends: me.friends.map(profile) }
+  const me = await call<Me | null>("me")
+  return me && { ...me, weeks: cleanWeeks(me.weeks), requests: me.requests ?? [], sent: me.sent ?? [] }
 }
 
 const portfolios = new Map<string, Profile & { weeks: Weeks }>()
 
-export async function loadPortfolio(name: string): Promise<Profile & { weeks: Weeks }> {
-  const username = name.trim().replace(/^@/, "").toLowerCase()
+/** A friend's songs. */
+export async function loadPortfolio(username: string): Promise<Profile & { weeks: Weeks }> {
   const known = portfolios.get(username)
   if (known) return known
   const found = await call<(Profile & { weeks: unknown }) | null>("portfolio", { name: username })
-  if (!found) throw new Error(`Nobody here is called ${username}.`)
-  const person = { ...profile(found), weeks: cleanWeeks(found.weeks) }
+  if (!found) throw new Error(`You and ${username} aren't friends anymore.`)
+  const person = { ...found, weeks: cleanWeeks(found.weeks) }
   portfolios.set(username, person)
   return person
 }
 
+const INVITE = "tastelist-invite"
+
+/** The username in a link such as ?u=name. Kept through logging in, which leaves the page. */
+export function readInvite(): string {
+  const name = (new URLSearchParams(location.search).get("u") ?? sessionStorage.getItem(INVITE) ?? "").toLowerCase()
+  if (!/^[a-z0-9_]{3,20}$/.test(name)) return ""
+  sessionStorage.setItem(INVITE, name)
+  return name
+}
+export const forgetInvite = () => sessionStorage.removeItem(INVITE)
+
 export const saveWeek = (day: string, list: Week | null) => call<void>("save_week", { day, list })
-export const addFriend = (name: string) => call<string>("add_friend", { name: name.trim().replace(/^@/, "") })
+export const requestFriend = (name: string) => call<"friends" | "sent">("request_friend", { name: name.trim().replace(/^@/, "") })
+export const answerRequest = (name: string, accept: boolean) => call<void>("answer_request", { name, accept })
 export const removeFriend = (name: string) => call<void>("remove_friend", { name })
 
 export const setAvatar = (picture: string | null) => call<void>("set_avatar", { picture })

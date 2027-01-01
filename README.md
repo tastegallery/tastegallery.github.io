@@ -1,4 +1,4 @@
-# TasteList
+# TasteGallery
 
 Six favorite songs for every week, with covers and previews.
 
@@ -29,7 +29,7 @@ Click + at the top and enter a friend's GitHub username to see their weeks. Frie
 localhost are saved to `data/friends.json` and published with your songs. Friends added on the live
 site are kept in that browser only.
 
-Each person needs a TasteList of their own:
+Each person needs a TasteGallery of their own:
 
 1. Fork this repo, keeping the name `TasteList`.
 2. In the fork, open the Actions tab and enable workflows. Under Settings > Pages, set Source to "GitHub Actions".

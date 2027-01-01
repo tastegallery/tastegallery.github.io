@@ -158,7 +158,7 @@ button {
   aspect-ratio: 1;
   place-items: center;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 0;
 }
 .slot {
   border: 1px solid rgb(0 0 0 / 0.22);
@@ -194,6 +194,92 @@ button.slot:hover {
   cursor: grab;
   touch-action: pan-y;
 }
+/* Buttons: Carbon's outline button, square and filling in black from the left, on Carbon's own timing. */
+.btn,
+button.slot {
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff linear-gradient(#000, #000) no-repeat right / 0% 100%;
+  color: #000;
+  transition:
+    background-size 0.24s cubic-bezier(0.2, 0, 0.38, 0.9),
+    color 0.24s cubic-bezier(0.2, 0, 0.38, 0.9),
+    opacity 0.2s ease;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn-s {
+  gap: 6px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+}
+.btn-play {
+  width: 46px;
+  height: 46px;
+}
+.btn-google {
+  gap: 12px;
+  padding: 11px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: 0.25px;
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled),
+  button.slot:hover {
+    background-position: left;
+    background-size: 100% 100%;
+    color: #fff;
+  }
+}
+.btn:active:not(:disabled),
+button.slot:active {
+  background-position: left;
+  background-size: 100% 100%;
+  color: #fff;
+}
+.btn:focus-visible,
+.btn:has(:focus-visible) {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: none) {
+  .btn-s {
+    padding-block: 8px;
+  }
+  .btn-icon:not(.btn-play) {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  button.slot {
+    transition: none;
+  }
+}
 .cover {
   user-select: none;
   -webkit-touch-callout: none;
@@ -222,7 +308,7 @@ button.slot:hover {
   outline: 2px solid #000;
   outline-offset: -2px;
 }
-.over {
+.over:not(.btn) {
   transition: opacity 0.2s ease;
 }
 @media (hover: hover) {
@@ -236,14 +322,6 @@ button.slot:hover {
 }
 
 /* The choosing window borrows the index: serif lines, hairlines between them. */
-.line-button {
-  border-bottom: 1px solid rgb(0 0 0 / 0.3);
-  padding-bottom: 2px;
-  transition: border-color 0.2s ease;
-}
-.line-button:hover {
-  border-color: #000;
-}
 .result {
   border-bottom: 1px solid rgb(0 0 0 / 0.12);
   transition: padding 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -279,7 +357,7 @@ button.slot:hover {
 }
 .clip-frame {
   border: 1px solid #000;
-  border-radius: 3px;
+  border-radius: 0;
 }
 .clip-range:focus-visible ~ .clip-frame {
   outline: 2px solid #000;
@@ -326,9 +404,13 @@ button.slot:hover {
     padding: 0 16px;
     background: #fff;
     font-size: 15px;
+    gap: 12px;
   }
   .people button {
     min-height: 44px;
+  }
+  .people .btn {
+    min-height: 0;
   }
   dialog.sheet {
     width: 100vw;
