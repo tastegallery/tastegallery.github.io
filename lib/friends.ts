@@ -37,11 +37,22 @@ function cleanSong(v: unknown, site: string): Song | null {
     id,
     name: text("name"),
     artist: text("artist"),
-    artwork: /^\/covers\/[\w-]+\.\w+$/.test(text("artwork")) ? site + text("artwork") : "",
+    artwork: /^\/covers\/[\w-]+\.\w+$/.test(text("artwork")) ? site + text("artwork") : /^https:\/\/[\w-]+\.sndcdn\.com\//.test(text("artwork")) ? text("artwork") : "",
     preview,
     link: text("link").startsWith("https://") ? text("link") : "",
     start: Number.isInteger(s.start) && (s.start as number) >= 0 ? (s.start as number) : 0,
   }
+}
+
+/** Keeps only what is a real week with real songs. `site` is where covers stored with the songs live. */
+export function cleanWeeks(body: unknown, site = ""): Weeks {
+  const weeks: Weeks = {}
+  if (!body || typeof body !== "object") return weeks
+  const yearAhead = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10)
+  for (const [key, week] of Object.entries(body)) {
+    if (isWeekStart(key) && key < yearAhead && Array.isArray(week)) weeks[key] = emptyWeek().map((_, i) => cleanSong(week[i], site))
+  }
+  return weeks
 }
 
 const loaded = new Map<string, Weeks>()
@@ -59,11 +70,7 @@ export async function loadFriend(site: string): Promise<Weeks> {
   }
   const body: unknown = res.ok ? await res.json().catch(() => null) : null
   if (!body || typeof body !== "object") throw new Error(`${name} hasn't published a TasteList yet.`)
-  const yearAhead = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10)
-  const weeks: Weeks = {}
-  for (const [key, week] of Object.entries(body)) {
-    if (isWeekStart(key) && key < yearAhead && Array.isArray(week)) weeks[key] = emptyWeek().map((_, i) => cleanSong(week[i], site))
-  }
+  const weeks = cleanWeeks(body, site)
   loaded.set(site, weeks)
   return weeks
 }

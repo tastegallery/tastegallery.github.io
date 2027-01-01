@@ -352,3 +352,13 @@ dialog.sheet[open]:not(:modal) {
   inset: 0;
   z-index: 40;
 }
+@media (max-width: 720px) {
+  .people-note {
+    position: absolute;
+    top: 46px;
+    right: 0;
+    left: 0;
+    padding: 8px 16px;
+    background: #fff;
+  }
+}

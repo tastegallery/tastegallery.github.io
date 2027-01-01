@@ -202,7 +202,15 @@ function Pick({ song, preview, onEdit, onPlay, offset, cover }: PickProps) {
           {...cover}
           onClick={onPlay}
         >
-          {song.artwork && <img src={(song.artwork.startsWith("/") ? process.env.NEXT_PUBLIC_BASE : "") + song.artwork} alt="" draggable={false} className="size-full object-cover" />}
+          {song.artwork && <img src={(song.artwork.startsWith("/") ? process.env.NEXT_PUBLIC_BASE : "") + song.artwork} alt=""
+              draggable={false}
+              onError={(e) => {
+                // Some older covers were never made in the bigger size.
+                const smaller = e.currentTarget.src.replace(/-t\d+x\d+\./, "-large.")
+                if (smaller !== e.currentTarget.src) e.currentTarget.src = smaller
+              }}
+              className="size-full object-cover"
+            />}
           <span className="over absolute inset-0 grid place-items-center bg-black/35 text-white" data-show={status === "loading" ? "1" : "0"}>
             <PlayRing status={status} progress={preview.progress} size={52} />
           </span>

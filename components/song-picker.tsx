@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import * as React from "react"
 import { X } from "lucide-react"
+import { ACCOUNTS } from "@/lib/account"
 import { listTracks, resolve, SongError, soundCloudLink, type Found, type List } from "@/lib/soundcloud"
 import { isSoundCloud, type Song } from "@/lib/weeks"
 import { ClipChooser } from "./clip-chooser"
@@ -17,7 +18,10 @@ type Props = {
   onClose: () => void
 }
 
-const thumb = (s: Song) => "/api/cover?url=" + encodeURIComponent(s.artwork.replace("t500x500", "t200x200"))
+const thumb = (s: Song) => {
+  const url = s.artwork.replace("t500x500", "t200x200")
+  return ACCOUNTS ? url : "/api/cover?url=" + encodeURIComponent(url)
+}
 
 // Pages opened before are remembered in this browser; their tracks, until the site is reloaded.
 const STORE = "tastelist-lists"

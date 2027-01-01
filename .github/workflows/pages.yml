@@ -30,6 +30,9 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: "1"
+          # Set these under Settings > Secrets and variables > Actions > Variables to turn on accounts.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out

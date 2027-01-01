@@ -39,3 +39,13 @@ Each person needs a TasteList of their own:
 
 Songs play through SoundCloud's player. Every song plays the 15 seconds you choose; drag covers to rearrange them. The layout is adapted from
 [Index List Image Gallery](https://21st.dev/@kedhareswer/components/index-list-carousel) by @kedhareswer.
+
+## Accounts
+
+With a Supabase project, people can sign up, pick songs and add friends on the site itself, without GitHub.
+Until one is connected, the site works as described above.
+
+1. Run `supabase/schema.sql` once in the project's SQL Editor.
+2. In this repo, open Settings > Secrets and variables > Actions > Variables. Add `SUPABASE_URL` and
+   `SUPABASE_KEY` (the publishable key, never the secret one).
+3. Run the Pages workflow again.
