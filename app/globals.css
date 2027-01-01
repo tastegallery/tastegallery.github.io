@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-archivo);
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -49,8 +49,8 @@
 }
 
 :root {
-  --background: #e3e7ee;
-  --foreground: #171b3a;
+  --background: #fff;
+  --foreground: #000;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -66,9 +66,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: #2b35c9;
-  --marigold: #f4b62c;
-  --cobalt: #2b35c9;
+  --ring: #000;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -135,46 +133,153 @@ button {
   cursor: pointer;
 }
 
-.band {
-  container-type: size;
-  min-height: 0;
-  background: var(--marigold);
-  color: var(--foreground);
-}
-.band[data-side="electronic"] {
-  background: var(--cobalt);
-  color: #fff;
-}
-.band-in {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0 clamp(16px, 4cqw, 40px);
-}
-/* Covers are as large as the band allows, in width or in height. */
-.covers {
-  --gap: clamp(10px, 2.4cqw, 24px);
+/* Two rows of three, centered in the box. Every place keeps room for a song's
+   name, so nothing moves when one is added. */
+.picks {
+  --gap: clamp(8px, 2.6cqw, 20px);
+  --text: 58px;
+  --cover: min((88cqw - 2 * var(--gap)) / 3, (92cqh - var(--gap)) / 2 - var(--text));
   display: grid;
+  height: 100%;
+  place-content: center;
   gap: var(--gap);
-  grid-template-columns: repeat(
-    3,
-    min((100cqw - 2 * clamp(16px, 4cqw, 40px) - 2 * var(--gap)) / 3, 100cqh - 128px)
-  );
+  padding-top: 24px;
+  grid-template-columns: repeat(3, var(--cover));
+  grid-auto-rows: calc(var(--cover) + var(--text));
 }
-.empty {
-  border: 2px dashed currentColor;
+.cell {
+  min-width: 0;
 }
-.cover:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
+.slot,
+.art {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.slot {
+  border: 1px solid rgb(0 0 0 / 0.22);
+  color: rgb(0 0 0 / 0.55);
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+button.slot:hover {
+  border-color: #000;
+  color: #000;
+}
+.art {
+  background: rgb(0 0 0 / 0.08);
+}
+.cell[data-over="1"] .slot,
+.cell[data-over="1"] .art {
+  outline: 1px solid #000;
+  outline-offset: 4px;
+}
+.pick[data-drag="1"] {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+.pick[data-drag="1"] .art {
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.28);
+}
+.pick[data-drag="1"] p,
+.pick[data-drag="1"] .over {
+  opacity: 0 !important;
+}
+.cover[data-movable="1"] {
+  cursor: grab;
+  touch-action: none;
+}
+.cover:focus-visible,
+.slot:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: -2px;
+}
+.over {
+  transition: opacity 0.2s ease;
 }
 @media (hover: hover) {
-  .edit {
+  .over:not([data-show="1"]) {
     opacity: 0;
   }
-  .group:hover .edit,
-  .edit:focus-visible {
+  .pick:hover .over,
+  .pick:has(:focus-visible) .over {
     opacity: 1;
+  }
+}
+
+/* The choosing window borrows the index: serif lines, hairlines between them. */
+.line-button {
+  border-bottom: 1px solid rgb(0 0 0 / 0.3);
+  padding-bottom: 2px;
+  transition: border-color 0.2s ease;
+}
+.line-button:hover {
+  border-color: #000;
+}
+.result {
+  border-bottom: 1px solid rgb(0 0 0 / 0.12);
+  transition: padding 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.result:hover,
+.result:focus-within {
+  padding-left: 12px;
+}
+
+/* The slider is invisible: its thumb covers the frame drawn beneath it. */
+.clip-range {
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+.clip-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: 56px;
+  cursor: grab;
+}
+.clip-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+.clip-range::-moz-range-thumb {
+  width: var(--thumb);
+  height: 56px;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+.clip-frame {
+  border: 1px solid #000;
+  border-radius: 3px;
+}
+.clip-range:focus-visible ~ .clip-frame {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* Names sit in the margin above the index, in line with its left edge. */
+.people {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: clamp(16px, 4vw, 56px);
+  right: clamp(16px, 4vw, 56px);
+  display: flex;
+  height: max(44px, min(4vw, 56px));
+  align-items: center;
+  gap: 20px;
+  font-size: 13px;
+}
+.il-root {
+  animation: appear 0.6s ease;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

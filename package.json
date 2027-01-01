@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -H localhost",
     "lint": "eslint",
-    "publish-songs": "git add data/weeks.json && git commit -m \"Update songs\" -- data/weeks.json && git push"
+    "publish-songs": "git add data public/covers && git commit -m \"Update songs\" -- data public/covers && git push"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

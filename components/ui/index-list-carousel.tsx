@@ -3,37 +3,30 @@
 import * as React from "react"
 
 /*
- * Index List Carousel, adapted from @kedhareswer on 21st.dev.
- * Big titles on one side, one panel on the other. Hover, focus or tap a title
- * and its panel wipes in over the last one: from the right going down the
- * list, from the left going back up.
+ * Index List Carousel by @kedhareswer on 21st.dev. Big numbered titles on one
+ * side, one panel on the other. Hover, focus or tap a title and the panels
+ * crossfade. The active row opens to show its caption.
  *
- * Changes from the original: a panel can be any content (`render`) rather than
- * only an image, the list has header and footer slots, and hovering waits a
- * moment so crossing the list doesn't switch rows. The painted placeholder
- * landscapes and autoplay are gone, since panels here are interactive.
+ * The list is the original. The panel differs: it shows any content through
+ * `render` instead of one image, so the painted landscapes and autoplay are gone,
+ * and it fades instead of wiping.
  */
 
 export type Slide = {
   title: string
-  /** Shown before the title. */
-  number?: string
   caption?: string
-  image?: string
-  alt?: string
-  /** Panel content. Only called while the panel can be seen. */
-  render?: () => React.ReactNode
+  /** Panel content. Called for weeks already opened and the ones next to the open one. */
+  render: () => React.ReactNode
 }
 
 export type IndexListCarouselProps = {
   slides: Slide[]
-  header?: React.ReactNode
-  /** Sits after the last row and scrolls with the list. */
+  /** Small label above the list. */
+  label?: string
+  /** Row that is open at first, and again whenever this changes. */
+  initial?: number
+  /** Sits after the last row. */
   listEnd?: React.ReactNode
-  footer?: React.ReactNode
-  /** ms the pointer must rest on a row before it opens. */
-  hoverDelay?: number
-  className?: string
   ariaLabel?: string
 }
 
@@ -41,60 +34,49 @@ export function wrap(i: number, n: number): number {
   return n ? ((i % n) + n) % n : 0
 }
 
-/** A hidden panel waits clipped on the side it will wipe in from. */
-export function layerOf(i: number, active: number, previous: number): "on" | "was" | "after" | "before" {
-  return i === active ? "on" : i === previous ? "was" : i > active ? "after" : "before"
+export function pad2(n: number): string {
+  return n < 10 ? "0" + n : String(n)
 }
 
 const IL_CSS = `
-.il-root{position:relative;width:100%;height:100svh;display:grid;grid-template-columns:minmax(300px,36%) 1fr;overflow:hidden}
-.il-side{display:flex;flex-direction:column;min-height:0;min-width:0}
-.il-list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 clamp(16px,2.4vw,36px)}
-.il-row{display:grid;grid-template-columns:2.2em 1fr;align-items:baseline;width:100%;padding:9px 0;text-align:left;cursor:pointer;color:color-mix(in srgb,var(--foreground) 62%,transparent);transition:color .25s ease}
-.il-row:hover,.il-row[data-on='1']{color:var(--foreground)}
-.il-row:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
-.il-num{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
-.il-title{font-size:clamp(25px,2.7vw,42px);line-height:1.05;font-weight:600;font-stretch:78%;letter-spacing:-.015em;transition:font-weight .25s ease}
-.il-row[data-on='1'] .il-title{font-weight:800}
-.il-more{grid-column:2;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.7,.2,1)}
+.il-root{--il-ink:var(--foreground);--il-muted:color-mix(in srgb,var(--il-ink) 60%,transparent);--il-faint:color-mix(in srgb,var(--il-ink) 28%,transparent);--il-line:color-mix(in srgb,var(--il-ink) 12%,transparent);position:relative;width:100%;height:100svh;display:grid;grid-template-columns:minmax(260px,42%) 1fr;gap:clamp(16px,3vw,48px);padding:max(44px,min(4vw,56px)) clamp(16px,4vw,56px) clamp(16px,4vw,56px);box-sizing:border-box;overflow:hidden;background:var(--background);color:var(--il-ink)}
+.il-list{display:flex;flex-direction:column;justify-content:safe center;min-height:0;overflow:auto;scrollbar-width:none}
+.il-list::-webkit-scrollbar{display:none}
+.il-label{display:flex;justify-content:space-between;margin-bottom:clamp(12px,2.4vh,24px);font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--il-muted)}
+.il-row{appearance:none;flex:none;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--il-line);background:transparent;color:var(--il-faint);text-align:left;cursor:pointer;transition:color .35s ease,padding .45s cubic-bezier(.2,.7,.2,1)}
+.il-row:first-of-type{border-top:1px solid var(--il-line)}
+.il-row:hover{color:var(--il-ink)}
+.il-row[data-on='1']{color:var(--il-ink);padding-left:12px}
+.il-row:focus-visible{outline:2px solid var(--il-ink);outline-offset:-2px}
+.il-num{font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;color:var(--il-muted)}
+.il-title{font:500 clamp(22px,3.2vw,44px)/1.1 ui-serif,Georgia,'Times New Roman',serif;letter-spacing:-.01em}
+.il-more{grid-column:2;display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.7,.2,1)}
 .il-row[data-on='1'] .il-more{grid-template-rows:1fr}
-.il-more>span{overflow:hidden;font-size:15px;line-height:1.45}
-.il-pane{position:relative;min-height:0;min-width:0;overflow:hidden}
-.il-layer{position:absolute;inset:0;visibility:hidden}
-.il-layer>img{width:100%;height:100%;object-fit:cover}
-.il-layer[data-l='on']{visibility:visible;z-index:2;clip-path:inset(0 0 0 0);transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
-.il-layer[data-l='was']{visibility:visible;z-index:1}
-.il-layer[data-l='after']{clip-path:inset(0 0 0 100%)}
-.il-layer[data-l='before']{clip-path:inset(0 100% 0 0)}
-@media (max-width:800px){
-  .il-root{height:auto;overflow:visible;grid-template-columns:1fr}
-  .il-side{display:contents}
-  .il-head{order:0}
-  .il-pane{order:1;height:calc(66vw + 210px)}
-  .il-list{order:2;overflow:visible;padding-block:16px}
-  .il-foot{order:3;position:sticky;bottom:0;z-index:5}
-}
-@media (prefers-reduced-motion:reduce){.il-layer,.il-row,.il-title,.il-more{transition:none!important}}
+.il-more>span{overflow:hidden;font:400 13px/1.45 ui-sans-serif,system-ui,sans-serif;color:var(--il-muted);padding-top:2px}
+.il-pane{position:relative;min-height:0;min-width:0;overflow:hidden;container-type:size}
+.il-layer{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .6s ease,visibility 0s linear .6s}
+.il-layer[data-on='1']{visibility:visible;z-index:1;opacity:1;transition:opacity .6s ease,visibility 0s}
+@media (max-width:720px){.il-root{grid-template-columns:1fr;grid-template-rows:minmax(0,56%) 1fr}.il-list{order:2;justify-content:flex-start}.il-pane{order:1}}
+@media (prefers-reduced-motion:reduce){.il-row,.il-more{transition:none!important}}
 `
 
-export default function IndexListCarousel({
-  slides,
-  header,
-  listEnd,
-  footer,
-  hoverDelay = 140,
-  className,
-  ariaLabel = "Index",
-}: IndexListCarouselProps) {
-  const [{ active, previous }, setState] = React.useState({ active: 0, previous: -1 })
-  const rows = React.useRef<(HTMLButtonElement | null)[]>([])
-  const timer = React.useRef(0)
+const open = (s: { seen: number[] }, i: number) => ({ active: i, seen: s.seen.includes(i) ? s.seen : [...s.seen, i] })
 
-  const show = (i: number) => {
-    window.clearTimeout(timer.current)
-    setState((s) => (s.active === i ? s : { active: i, previous: s.active }))
+export default function IndexListCarousel({ slides, label = "Index", initial = 0, listEnd, ariaLabel = "Index" }: IndexListCarouselProps) {
+  // Opened panels stay in place, so each one can fade out from wherever its fade had got to.
+  const [{ active, seen }, setState] = React.useState({ active: initial, seen: [initial] })
+  const [opened, setOpened] = React.useState(initial)
+  if (opened !== initial) {
+    setOpened(initial)
+    setState((s) => open(s, initial))
   }
-  React.useEffect(() => () => window.clearTimeout(timer.current), [])
+  const rows = React.useRef<(HTMLButtonElement | null)[]>([])
+
+  const show = (i: number) => setState((s) => (s.active === i ? s : open(s, i)))
+
+  React.useEffect(() => {
+    rows.current[initial]?.scrollIntoView({ block: "nearest" })
+  }, [initial])
 
   const onKey = (e: React.KeyboardEvent, i: number) => {
     const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0
@@ -104,52 +86,46 @@ export default function IndexListCarousel({
   }
 
   return (
-    <div className={["il-root", className].filter(Boolean).join(" ")}>
+    <div className="il-root">
       <style>{IL_CSS}</style>
-      <div className="il-side">
-        <div className="il-head">{header}</div>
-        <nav className="il-list" aria-label={ariaLabel}>
-          {slides.map((s, i) => (
-            <button
-              key={i}
-              ref={(el) => {
-                rows.current[i] = el
-              }}
-              type="button"
-              className="il-row"
-              data-on={i === active ? "1" : "0"}
-              aria-current={i === active ? "true" : undefined}
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return
-                window.clearTimeout(timer.current)
-                timer.current = window.setTimeout(() => show(i), hoverDelay)
-              }}
-              onPointerLeave={() => window.clearTimeout(timer.current)}
-              onFocus={() => show(i)}
-              onClick={() => show(i)}
-              onKeyDown={(e) => onKey(e, i)}
-            >
-              <span className="il-num">{s.number}</span>
-              <span className="il-title">{s.title}</span>
-              {s.caption ? (
-                <span className="il-more">
-                  <span>{s.caption}</span>
-                </span>
-              ) : null}
-            </button>
-          ))}
-          {listEnd}
-        </nav>
-        <div className="il-foot">{footer}</div>
-      </div>
+      <nav className="il-list" aria-label={ariaLabel}>
+        <div className="il-label" aria-hidden="true">
+          <span>{label}</span>
+          <span>{pad2(slides.length)}</span>
+        </div>
+        {slides.map((s, i) => (
+          <button
+            key={i}
+            ref={(el) => {
+              rows.current[i] = el
+            }}
+            type="button"
+            className="il-row"
+            data-on={i === active ? "1" : "0"}
+            aria-current={i === active ? "true" : undefined}
+            onMouseEnter={() => show(i)}
+            onFocus={() => show(i)}
+            onClick={() => show(i)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            <span className="il-num">{pad2(i + 1)}</span>
+            <span className="il-title">{s.title}</span>
+            {s.caption ? (
+              <span className="il-more">
+                <span>{s.caption}</span>
+              </span>
+            ) : null}
+          </button>
+        ))}
+        {listEnd}
+      </nav>
       <div className="il-pane">
         {slides.map((s, i) => {
-          const layer = layerOf(i, active, previous)
-          const visible = layer === "on" || layer === "was"
+          // Neighbors are ready early, so their covers have loaded before they fade in.
+          const ready = seen.includes(i) || Math.abs(i - active) === 1
           return (
-            <section key={i} className="il-layer" data-l={layer} inert={layer !== "on"} aria-label={s.title}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {visible && (s.render ? s.render() : s.image ? <img src={s.image} alt={s.alt ?? s.title} /> : null)}
+            <section key={i} className="il-layer" data-on={i === active ? "1" : "0"} inert={i !== active} aria-label={s.title}>
+              {ready && s.render()}
             </section>
           )
         })}

@@ -1,6 +1,6 @@
 # TasteList
 
-Three non-electronic and three electronic favorites for every week, with covers and 30-second previews.
+Six favorite songs for every week, with covers and previews.
 
 Live site: https://ckwon25.github.io/TasteList/
 
@@ -11,7 +11,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Picks are saved to `data/weeks.json`.
+Open http://localhost:3000. A new week appears every seven days. "Add new week" adds the next one early.
+Paste a SoundCloud link: a track, or an artist, playlist or likes page to browse. Typing filters the pages you have opened.
+Picks are saved to `data/weeks.json` and their covers to `public/covers`.
 
 ## Publish them
 
@@ -19,7 +21,21 @@ Open http://localhost:3000. Picks are saved to `data/weeks.json`.
 npm run publish-songs
 ```
 
-This commits `data/weeks.json` and pushes it. GitHub then rebuilds the live site, which is read-only.
+This commits your picks and their covers, then pushes them. GitHub then rebuilds the live site, which is read-only.
 
-Song search, covers and previews come from Apple's iTunes Search API. The layout is adapted from
+## Friends
+
+Click + at the top and enter a friend's GitHub username to see their weeks. Friends added on
+localhost are saved to `data/friends.json` and published with your songs. Friends added on the live
+site are kept in that browser only.
+
+Each person needs a TasteList of their own:
+
+1. Fork this repo, keeping the name `TasteList`.
+2. In the fork, open the Actions tab and enable workflows. Under Settings > Pages, set Source to "GitHub Actions".
+3. Clone it and run `npm install`.
+4. Replace the contents of `data/weeks.json` with `{}` and `data/friends.json` with `[]`.
+5. Run `npm run dev`, pick songs, then `npm run publish-songs`.
+
+Songs play through SoundCloud's player. Every song plays the 15 seconds you choose; drag covers to rearrange them. The layout is adapted from
 [Index List Image Gallery](https://21st.dev/@kedhareswer/components/index-list-carousel) by @kedhareswer.

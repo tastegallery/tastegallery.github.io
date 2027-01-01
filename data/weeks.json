@@ -1,1 +1,58 @@
-{}
+{
+  "2027-01-01": [
+    {
+      "id": "sc-2356657142",
+      "name": "Melatonin",
+      "artist": "Tinashe",
+      "artwork": "/covers/sc-2356657142.jpg",
+      "preview": "https://api.soundcloud.com/tracks/2356657142",
+      "link": "https://on.soundcloud.com/CMUb573afscFMMkRgt",
+      "start": 162
+    },
+    {
+      "id": "sc-2376665681",
+      "name": "Josh Baker,Poppy Baskcomb - My Place (JAYC Remix)",
+      "artist": "JAYC",
+      "artwork": "/covers/sc-2376665681.jpg",
+      "preview": "https://api.soundcloud.com/tracks/2376665681",
+      "link": "https://on.soundcloud.com/mDG6fEbiGG4Kuwv0qK",
+      "start": 201
+    },
+    {
+      "id": "sc-2409077799",
+      "name": "Fancy Footwork",
+      "artist": "Chris Lorenzo",
+      "artwork": "/covers/sc-2409077799.jpg",
+      "preview": "https://api.soundcloud.com/tracks/2409077799",
+      "link": "https://on.soundcloud.com/U40nSyeLXn249T8vON",
+      "start": 170
+    },
+    {
+      "id": "sc-1318745632",
+      "name": "AMERICAN HAS A PROBLEM (kLap 'Volt Mix' Edit)",
+      "artist": "kLap",
+      "artwork": "/covers/sc-1318745632.jpg",
+      "preview": "https://api.soundcloud.com/tracks/1318745632",
+      "link": "https://soundcloud.com/klapthis/american-has-a-problem-klap-volt-mix-edit",
+      "start": 159
+    },
+    {
+      "id": "sc-1426829551",
+      "name": "Wait For It",
+      "artist": "salute",
+      "artwork": "/covers/sc-1426829551.jpg",
+      "preview": "https://api.soundcloud.com/tracks/1426829551",
+      "link": "https://soundcloud.com/saluteaut/wait-for-it",
+      "start": 84
+    },
+    {
+      "id": "sc-2381613432",
+      "name": "Rooléh - Want To Know",
+      "artist": "Rooléh",
+      "artwork": "/covers/sc-2381613432.jpg",
+      "preview": "https://api.soundcloud.com/tracks/2381613432",
+      "link": "https://soundcloud.com/rooleh/roole-h-want-to-know",
+      "start": 0
+    }
+  ]
+}
