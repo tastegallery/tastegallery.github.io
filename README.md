@@ -2,7 +2,7 @@
 
 Six favorite songs for every week, with covers and previews.
 
-Live site: https://ckwon25.github.io/TasteGallery/
+Live site: https://tastegallery.github.io/
 
 ## Pick songs
 
