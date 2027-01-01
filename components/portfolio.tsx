@@ -64,12 +64,12 @@ export function Portfolio({ weeks, preview, save }: { weeks: Weeks; preview: Pre
         initial={ids.length - 1}
         listEnd={
           save && (
-            <div className="flex flex-none items-center justify-between gap-2 py-4 text-[13px] whitespace-nowrap">
-              <button type="button" onClick={() => attempt(weekAt(ids.length), emptyWeek())} className="btn btn-s">
+            <div className="flex flex-none items-center justify-between gap-5 py-4 text-[13px] whitespace-nowrap text-black/60">
+              <button type="button" onClick={() => attempt(weekAt(ids.length), emptyWeek())} className="flex items-center gap-2 py-1 hover:text-black">
                 <Plus size={16} strokeWidth={1.5} /> Add new week
               </button>
               {ids.length > started && isEmpty(weeks[last]) && (
-                <button type="button" onClick={() => attempt(last, null)} className="btn btn-s">
+                <button type="button" onClick={() => attempt(last, null)} className="py-1 hover:text-black">
                   Remove {weekRange(last)}
                 </button>
               )}

@@ -5,7 +5,7 @@ import { X } from "lucide-react"
 import { changeUsername, deleteAccount, logOut, setAvatar, type Profile } from "@/lib/account"
 import { squarePicture } from "@/lib/picture"
 import { Avatar } from "./avatar"
-import { UsernameField } from "./welcome"
+import { primary, UsernameField } from "./welcome"
 
 type Props = { me: Profile; onChange: (change: Partial<Profile>) => void; onClose: () => void }
 
@@ -54,7 +54,7 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
       aria-label="Your account"
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-      className="m-auto w-[min(440px,94vw)] border border-black bg-white p-0 text-black backdrop:bg-white/80 max-sm:mt-4"
+      className="m-auto w-[min(440px,94vw)] rounded border border-black/30 bg-white p-0 text-black backdrop:bg-white/80 max-sm:mt-4"
     >
       <div className="p-7">
         <div className="mb-7 flex items-center justify-between">
@@ -62,8 +62,8 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
             <Avatar name={username} src={avatar} size={64} />
             <div className="min-w-0">
               <h2 className="truncate font-serif text-3xl tracking-[-0.01em]">{username}</h2>
-              <div className="mt-2 flex gap-2">
-                <label className="btn btn-s cursor-pointer has-[:focus-visible]:outline-2">
+              <div className="mt-1 flex gap-4 text-sm">
+                <label className="line-button cursor-pointer has-[:focus-visible]:outline-2">
                   {avatar ? "Change photo" : "Add photo"}
                   <input
                     type="file"
@@ -78,14 +78,14 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
                   />
                 </label>
                 {avatar && (
-                  <button type="button" disabled={busy} onClick={() => savePicture(async () => null)} className="btn btn-s">
+                  <button type="button" disabled={busy} onClick={() => savePicture(async () => null)} className="line-button">
                     Remove
                   </button>
                 )}
               </div>
             </div>
           </div>
-          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="btn btn-icon self-start">
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="-m-2.5 grid size-10 place-items-center text-black/60 hover:text-black">
             <X size={18} strokeWidth={1.5} />
           </button>
         </div>
@@ -102,8 +102,8 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
                 className="mb-7"
               >
                 <UsernameField label="New username" value={username} />
-                <div className="mt-4 flex items-center gap-2">
-                  <button type="submit" disabled={busy} className="btn">
+                <div className="mt-4 flex items-center gap-5">
+                  <button type="submit" disabled={busy} className={primary}>
                     Save username
                   </button>
                   <button
@@ -112,7 +112,7 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
                       setRenaming(false)
                       setNote("")
                     }}
-                    className="btn btn-s"
+                    className="line-button"
                   >
                     Cancel
                   </button>
@@ -126,22 +126,22 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
                   setSure(false)
                   setNote("")
                 }}
-                className="btn btn-s mb-6"
+                className="line-button mb-6 block"
               >
                 Change username
               </button>
             )}
             <p className="text-black/60">Send a friend this link so they can add you.</p>
             <p className="mt-2 font-serif text-lg leading-snug break-all">{link}</p>
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link)).then((ok) => setNote(ok ? "Link copied." : "Select the link above to copy it."))} className="btn btn-s">
+            <div className="mt-6 flex items-center gap-5">
+              <button type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link)).then((ok) => setNote(ok ? "Link copied." : "Select the link above to copy it."))} className={primary}>
                 Copy link
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={leave}
-                className="btn btn-s"
+                className="line-button"
               >
                 Log out
               </button>
@@ -152,7 +152,7 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
                   if (!sure) return setSure(true)
                   if (await attempt(deleteAccount)) dialog.current?.close()
                 }}
-                className="btn btn-s ml-auto"
+                className="line-button ml-auto"
               >
                 {sure ? "Delete everything" : "Delete account"}
               </button>

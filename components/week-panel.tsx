@@ -217,7 +217,7 @@ function Pick({ song, preview, onEdit, onPlay, offset, cover }: PickProps) {
           {status === "playing" && <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-white" style={{ transform: `scaleX(${preview.progress})` }} />}
         </button>
         {onEdit && (
-          <button type="button" aria-label={`Change ${song.name}`} title="Change song" onClick={onEdit} className="btn btn-icon over mouse-edit absolute! top-1.5 right-1.5">
+          <button type="button" aria-label={`Change ${song.name}`} title="Change song" onClick={onEdit} className="over mouse-edit absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-white text-black">
             <Pencil size={13} strokeWidth={1.5} />
           </button>
         )}

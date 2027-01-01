@@ -158,7 +158,7 @@ button {
   aspect-ratio: 1;
   place-items: center;
   overflow: hidden;
-  border-radius: 0;
+  border-radius: 4px;
 }
 .slot {
   border: 1px solid rgb(0 0 0 / 0.22);
@@ -194,92 +194,6 @@ button.slot:hover {
   cursor: grab;
   touch-action: pan-y;
 }
-/* Buttons: Carbon's outline button, square and filling in black from the left, on Carbon's own timing. */
-.btn,
-button.slot {
-  border: 1px solid #000;
-  border-radius: 0;
-  background: #fff linear-gradient(#000, #000) no-repeat right / 0% 100%;
-  color: #000;
-  transition:
-    background-size 0.24s cubic-bezier(0.2, 0, 0.38, 0.9),
-    color 0.24s cubic-bezier(0.2, 0, 0.38, 0.9),
-    opacity 0.2s ease;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 20px;
-  font-family: var(--font-serif);
-  font-size: 16px;
-  line-height: 24px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.btn-s {
-  gap: 6px;
-  padding: 5px 12px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 20px;
-}
-.btn-icon {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  padding: 0;
-}
-.btn-play {
-  width: 46px;
-  height: 46px;
-}
-.btn-google {
-  gap: 12px;
-  padding: 11px 18px;
-  font-family: inherit;
-  font-size: 15px;
-  letter-spacing: 0.25px;
-}
-@media (hover: hover) {
-  .btn:hover:not(:disabled),
-  button.slot:hover {
-    background-position: left;
-    background-size: 100% 100%;
-    color: #fff;
-  }
-}
-.btn:active:not(:disabled),
-button.slot:active {
-  background-position: left;
-  background-size: 100% 100%;
-  color: #fff;
-}
-.btn:focus-visible,
-.btn:has(:focus-visible) {
-  outline: 2px solid #000;
-  outline-offset: 2px;
-}
-.btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-@media (hover: none) {
-  .btn-s {
-    padding-block: 8px;
-  }
-  .btn-icon:not(.btn-play) {
-    width: 40px;
-    height: 40px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  button.slot {
-    transition: none;
-  }
-}
 .cover {
   user-select: none;
   -webkit-touch-callout: none;
@@ -308,7 +222,7 @@ button.slot:active {
   outline: 2px solid #000;
   outline-offset: -2px;
 }
-.over:not(.btn) {
+.over {
   transition: opacity 0.2s ease;
 }
 @media (hover: hover) {
@@ -322,6 +236,14 @@ button.slot:active {
 }
 
 /* The choosing window borrows the index: serif lines, hairlines between them. */
+.line-button {
+  border-bottom: 1px solid rgb(0 0 0 / 0.3);
+  padding-bottom: 2px;
+  transition: border-color 0.2s ease;
+}
+.line-button:hover {
+  border-color: #000;
+}
 .result {
   border-bottom: 1px solid rgb(0 0 0 / 0.12);
   transition: padding 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -357,7 +279,7 @@ button.slot:active {
 }
 .clip-frame {
   border: 1px solid #000;
-  border-radius: 0;
+  border-radius: 3px;
 }
 .clip-range:focus-visible ~ .clip-frame {
   outline: 2px solid #000;
@@ -404,13 +326,9 @@ button.slot:active {
     padding: 0 16px;
     background: #fff;
     font-size: 15px;
-    gap: 12px;
   }
   .people button {
     min-height: 44px;
-  }
-  .people .btn {
-    min-height: 0;
   }
   dialog.sheet {
     width: 100vw;
@@ -442,5 +360,40 @@ dialog.sheet[open]:not(:modal) {
     left: 0;
     padding: 8px 16px;
     background: #fff;
+  }
+}
+
+/* The site's name: in the middle of the top bar, or on a line of its own on a phone. */
+.wordmark {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 721px) {
+  /* Names stop short of the wordmark and scroll instead. */
+  .people > div:first-of-type {
+    flex: none;
+    max-width: calc(50% - 90px);
+  }
+  .people > div:last-of-type:not(:first-of-type) {
+    margin-left: auto;
+  }
+}
+@media (max-width: 720px) {
+  .people {
+    height: 88px;
+    padding-top: 40px;
+  }
+  .wordmark {
+    top: 9px;
+    font-size: 20px;
+  }
+  .people-note {
+    top: 86px;
+    height: 54px;
+    padding-block: 18px 0;
   }
 }

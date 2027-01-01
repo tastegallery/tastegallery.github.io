@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { forgetInvite, loadMe, loadPortfolio, loginProblem, readInvite, removeFriend, saveWeek, supabase, type Me, type Profile } from "@/lib/account"
+import { forgetInvite, loadMe, loadPortfolio, loginProblem, readInvite, removeFriend, requestFriend, saveWeek, supabase, type Me, type Profile } from "@/lib/account"
 import type { Week, Weeks } from "@/lib/weeks"
 import { AccountDialog } from "./account-dialog"
 import { FriendsDialog } from "./friends-dialog"
@@ -39,8 +39,7 @@ export function AccountApp() {
         if (found.friends.some((f) => f.username === name)) setViewing(await loadPortfolio(name))
         else {
           history.replaceState(null, "", location.pathname)
-          if (name && name !== found.username) setFriendsOpen(true)
-          else setInvite("")
+          if (name === found.username) setInvite("")
         }
         forgetInvite()
       }
@@ -136,8 +135,22 @@ export function AccountApp() {
         viewing={viewing && person(viewing)}
         placeholder="Username"
         onView={view}
-        onFriends={() => setFriendsOpen(true)}
-        requests={me.requests.length}
+        invite={invite}
+        onAdd={async (text) => {
+          const name = text.trim().replace(/^@/, "").toLowerCase()
+          const result = await requestFriend(name)
+          await refresh()
+          return result === "friends" ? `You and ${name} are friends.` : `Request sent to ${name}.`
+        }}
+        requests={
+          me.requests.length || me.sent.length
+            ? {
+                label: me.requests.length ? `${me.requests.length} request${me.requests.length === 1 ? "" : "s"}` : `${me.sent.length} sent`,
+                waiting: me.requests.length > 0,
+                onOpen: () => setFriendsOpen(true),
+              }
+            : undefined
+        }
         onRemove={
           viewing
             ? async () => {
@@ -149,7 +162,7 @@ export function AccountApp() {
         }
       >
         {error && <span role="alert">{error}</span>}
-        <button type="button" onClick={() => setAccount(true)} className="btn btn-s">
+        <button type="button" onClick={() => setAccount(true)} className="text-black/40 hover:text-black">
           {me.username}
         </button>
       </PeopleBar>
@@ -159,12 +172,8 @@ export function AccountApp() {
         <FriendsDialog
           requests={me.requests}
           sent={me.sent}
-          invite={invite}
           onChange={refresh}
-          onClose={() => {
-            setFriendsOpen(false)
-            setInvite("")
-          }}
+          onClose={() => setFriendsOpen(false)}
         />
       )}
     </main>

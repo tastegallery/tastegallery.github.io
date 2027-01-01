@@ -9,18 +9,20 @@ const roboto = Roboto({ weight: "500", subsets: ["latin"] })
 
 export const field = "w-full rounded-none border-b border-black/30 bg-transparent pb-2 font-serif text-2xl outline-none placeholder:text-black/30 focus:border-black"
 
+export const primary = "rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40"
+
 export function UsernameField({ label, value }: { label: string; value?: string }) {
   return <input name="username" required autoFocus aria-label={label} placeholder="Username" defaultValue={value} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} className={field} />
 }
 
-/** Google's sign-in button, with its own mark, font and wording. Filled, it matches Google's dark version. */
+/** Google's sign-in button, with its own mark, font and wording, but no outline. */
 function GoogleButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={roboto.className + " btn btn-google"}
+      className={roboto.className + " flex h-11 items-center gap-3 rounded bg-white px-4 text-[15px] tracking-[0.25px] text-[#1f1f1f] transition-colors hover:bg-[#f7f8f8] active:bg-[#eeeeee] disabled:opacity-40"}
     >
       <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden>
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -67,11 +69,11 @@ export function Welcome({ nameless, invite, problem, onNamed }: { nameless: bool
           >
             <UsernameField label="Choose a username" />
             {note && <p role="alert" className="mt-4">{note}</p>}
-            <div className="mt-6 flex items-center gap-2">
-              <button type="submit" disabled={busy} className="btn">
+            <div className="mt-6 flex items-center gap-5">
+              <button type="submit" disabled={busy} className={primary}>
                 Save username
               </button>
-              <button type="button" disabled={busy} onClick={() => attempt(logOut)} className="btn btn-s">
+              <button type="button" disabled={busy} onClick={() => attempt(logOut)} className="line-button">
                 Log out
               </button>
             </div>

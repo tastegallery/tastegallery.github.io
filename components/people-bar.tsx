@@ -15,11 +15,12 @@ type Props = {
   /** Whoever is being viewed, or null for `self`. */
   viewing: Person | null
   onView: (id: string | null) => Promise<void>
-  /** Adds and opens whoever was typed in. Left out when friends can't be added. */
-  onAdd?: (text: string) => Promise<void>
-  /** Opens a window for friends and requests, in place of typing a name here. */
-  onFriends?: () => void
-  requests?: number
+  /** Adds whoever was typed in, and may return something to tell the person. Left out when friends can't be added. */
+  onAdd?: (text: string) => Promise<string | void>
+  /** A name to start the box with, from someone's link. */
+  invite?: string
+  /** Opens the window with friend requests. Left out when there are none. */
+  requests?: { label: string; waiting: boolean; onOpen: () => void }
   /** Left out when the person being viewed can't be removed. */
   onRemove?: () => Promise<void>
   placeholder: string
@@ -28,22 +29,27 @@ type Props = {
 }
 
 /** One line of names above the index. Choosing one shows that person's songs. */
-export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, onFriends, requests = 0, onRemove, placeholder, children }: Props) {
-  const [adding, setAdding] = React.useState(false)
-  const [text, setText] = React.useState("")
+export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, invite = "", requests, onRemove, placeholder, children }: Props) {
+  const [adding, setAdding] = React.useState(!!invite)
+  const [text, setText] = React.useState(invite)
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState("")
+  React.useEffect(() => {
+    if (!note) return
+    const timer = window.setTimeout(() => setNote(""), 5000)
+    return () => window.clearTimeout(timer)
+  }, [note])
+
   const known = !viewing || friends.some((f) => f.id === viewing.id)
 
-  const attempt = async (work: () => Promise<void>) => {
+  const attempt = async (work: () => Promise<string | void>) => {
     setBusy(true)
     setNote("")
     try {
-      await work()
-      return true
+      return { said: (await work()) ?? "" }
     } catch (e) {
       setNote((e as Error).message)
-      return false
+      return null
     } finally {
       setBusy(false)
     }
@@ -73,13 +79,15 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
 
   return (
     <div className="people" aria-busy={busy}>
-      <nav aria-label="People" className="flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
+      <p className="wordmark">TasteGallery</p>
+      <div className="flex min-w-0 flex-1 items-center gap-5">
+        <nav aria-label="People" className="flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
         {name(null)}
         {friends.map(name)}
         {viewing && !known && name(viewing)}
       </nav>
       {onAdd && viewing && !known && (
-        <button type="button" onClick={() => attempt(() => onAdd(viewing.name))} className="btn btn-s shrink-0">
+        <button type="button" onClick={() => attempt(() => onAdd(viewing.name))} className="line-button shrink-0">
           Add friend
         </button>
       )}
@@ -88,7 +96,10 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
           <form
             onSubmit={async (e) => {
               e.preventDefault()
-              if (text.trim() && (await attempt(() => onAdd(text)))) close()
+              const done = text.trim() && (await attempt(() => onAdd(text)))
+              if (!done) return
+              close()
+              setNote(done.said)
             }}
             className="shrink-0"
           >
@@ -96,6 +107,7 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
               autoFocus
               aria-label={"Friend's " + placeholder}
               placeholder={placeholder}
+              enterKeyHint="send"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -111,25 +123,18 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
             />
           </form>
         ) : (
-          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="btn btn-s shrink-0">
+          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="-m-1.5 flex shrink-0 items-center gap-1.5 p-1.5 text-black/40 hover:text-black">
             <Plus size={15} strokeWidth={1.5} />
             {!friends.length && !viewing && "Add a friend"}
           </button>
         ))}
-      {onFriends && (
-        <button type="button" aria-label={requests ? undefined : "Add a friend"} onClick={onFriends} className={"btn btn-s shrink-0" + (viewing && !requests ? " max-sm:hidden!" : "")}>
-          {requests ? (
-            `${requests} request${requests === 1 ? "" : "s"}`
-          ) : (
-            <>
-              <Plus size={15} strokeWidth={1.5} />
-              {!friends.length && "Add a friend"}
-            </>
-          )}
+      {requests && !adding && (
+        <button type="button" onClick={requests.onOpen} className={"shrink-0 " + (requests.waiting ? "line-button" : "text-black/40 hover:text-black")}>
+          {requests.label}
         </button>
       )}
       {viewing && onRemove && !adding && (
-        <button type="button" onClick={() => attempt(onRemove)} className="btn btn-s shrink-0">
+        <button type="button" onClick={() => attempt(onRemove)} className="shrink-0 text-black/40 hover:text-black">
           Remove<span className="max-sm:hidden"> {viewing.name}</span>
         </button>
       )}
@@ -138,7 +143,8 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, o
           {note}
         </span>
       )}
-      {children && <div className="ml-auto flex shrink-0 items-center gap-5">{children}</div>}
+      </div>
+      {children && <div className="flex shrink-0 items-center gap-5">{children}</div>}
     </div>
   )
 }
