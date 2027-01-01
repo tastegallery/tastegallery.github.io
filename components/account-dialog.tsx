@@ -2,19 +2,28 @@
 
 import * as React from "react"
 import { X } from "lucide-react"
-import { deleteAccount, logIn, logOut, signUp } from "@/lib/account"
+import { changeUsername, deleteAccount, logIn, logOut, signUp } from "@/lib/account"
 
 export type AccountView = "login" | "signup" | "account"
 
 const field = "w-full rounded-none border-b border-black/30 bg-transparent pb-2 font-serif text-2xl outline-none placeholder:text-black/30 focus:border-black"
 const primary = "rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40"
 
+type Props = {
+  view: AccountView
+  username?: string
+  onSwitch: (v: AccountView) => void
+  onRename: (name: string) => void
+  onClose: () => void
+}
+
 /** Logging in, signing up, and the few things an account can do. */
-export function AccountDialog({ view, username, onSwitch, onClose }: { view: AccountView; username?: string; onSwitch: (v: AccountView) => void; onClose: () => void }) {
+export function AccountDialog({ view, username, onSwitch, onRename, onClose }: Props) {
   const dialog = React.useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState("")
   const [sure, setSure] = React.useState(false)
+  const [renaming, setRenaming] = React.useState(false)
 
   React.useEffect(() => dialog.current?.showModal(), [])
 
@@ -66,6 +75,48 @@ export function AccountDialog({ view, username, onSwitch, onClose }: { view: Acc
         </div>
         {view === "account" ? (
           <div className="text-sm">
+            {renaming ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const name = String(new FormData(e.currentTarget).get("username") ?? "")
+                  const done = await attempt(async () => onRename(await changeUsername(name)))
+                  if (!done) return
+                  setRenaming(false)
+                  setNote("Username changed. Links with your old one no longer work.")
+                }}
+                className="mb-7"
+              >
+                <input name="username" required autoFocus aria-label="New username" defaultValue={username} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} className={field} />
+                <div className="mt-4 flex items-center gap-5">
+                  <button type="submit" disabled={busy} className={primary}>
+                    Save username
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRenaming(false)
+                      setNote("")
+                    }}
+                    className="line-button"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setRenaming(true)
+                  setSure(false)
+                  setNote("")
+                }}
+                className="line-button -mt-4 mb-6 block"
+              >
+                Change username
+              </button>
+            )}
             <p className="text-black/60">Anyone with this link can see your songs.</p>
             <p className="mt-2 font-serif text-lg leading-snug break-all">{link}</p>
             <div className="mt-6 flex items-center gap-5">

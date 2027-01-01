@@ -41,6 +41,8 @@ export const saveWeek = (day: string, list: Week | null) => call<void>("save_wee
 export const addFriend = (name: string) => call<string>("add_friend", { name: name.trim().replace(/^@/, "") })
 export const removeFriend = (name: string) => call<void>("remove_friend", { name })
 
+export const changeUsername = (name: string) => call<string>("change_username", { name })
+
 const authMessage = (e: { code?: string; message: string }) =>
   ({
     invalid_credentials: "That email and password don't match.",

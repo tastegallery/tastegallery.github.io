@@ -103,6 +103,20 @@ language sql security definer set search_path = '' as $$
   delete from public.friends where user_id = auth.uid() and friend_id = (select id from public.profiles where username = lower(name));
 $$;
 
+-- Friends stay connected, as they are stored by id. Links with the old username stop working.
+create function public.change_username(name text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  wanted text := lower(trim(name));
+begin
+  if auth.uid() is null then raise exception 'Log in to change your username.'; end if;
+  if wanted is null or wanted !~ '^[a-z0-9_]{3,20}$' then raise exception 'Usernames are 3 to 20 letters, numbers or underscores.'; end if;
+  update public.profiles set username = wanted where id = auth.uid();
+  return wanted;
+exception when unique_violation then
+  raise exception '% is taken. Try another username.', wanted;
+end $$;
+
 -- Deletes the account and, with it, every song and friend saved under it.
 create function public.delete_account() returns void
 language sql security definer set search_path = '' as $$
@@ -111,4 +125,4 @@ $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.username_free(text), public.portfolio(text) to anon, authenticated;
-grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.delete_account() to authenticated;
+grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.change_username(text), public.delete_account() to authenticated;

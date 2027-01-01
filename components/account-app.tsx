@@ -63,6 +63,15 @@ export function AccountApp({ example }: { example: Published }) {
     setViewing(next)
     history.replaceState(null, "", location.pathname + (next ? "?u=" + next.username : ""))
   }
+  const rename = (username: string) => {
+    if (!me) return
+    // The address may hold the old name, from following one's own link.
+    if (viewing?.username === me.username) {
+      setViewing(null)
+      history.replaceState(null, "", location.pathname)
+    }
+    setMe({ ...me, username })
+  }
   const own = viewing?.username === me?.username ? null : viewing
   const shown = own?.weeks ?? weeks ?? example.weeks
 
@@ -109,7 +118,7 @@ export function AccountApp({ example }: { example: Published }) {
         )}
       </PeopleBar>
       <Portfolio key={own ? "u-" + own.username : me ? "own" : "example"} weeks={shown} preview={preview} save={me && !own ? save : undefined} />
-      {dialog && <AccountDialog view={dialog} username={me?.username} onSwitch={setDialog} onClose={() => setDialog(null)} />}
+      {dialog && <AccountDialog view={dialog} username={me?.username} onSwitch={setDialog} onRename={rename} onClose={() => setDialog(null)} />}
     </main>
   )
 }
