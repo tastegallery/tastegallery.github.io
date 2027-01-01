@@ -11,7 +11,7 @@ export const ACCOUNTS = !!url && !!key
 // Read before the client starts, as it may tidy the address.
 const returned = typeof location === "undefined" ? null : new URLSearchParams(location.search)
 
-/** Why coming back from Google or GitHub didn't log the person in, if it didn't. */
+/** Why coming back from Google didn't log the person in, if it didn't. */
 export const loginProblem = !returned?.has("error") ? "" : returned.get("error") === "access_denied" ? "Log-in was cancelled." : "Logging in didn't work. Try again."
 
 export const supabase = ACCOUNTS ? createClient(url, key, { auth: { flowType: "pkce" } }) : null
@@ -49,11 +49,9 @@ export const removeFriend = (name: string) => call<void>("remove_friend", { name
 
 export const changeUsername = (name: string) => call<string>("change_username", { name })
 
-export type Provider = "google" | "github"
-
-/** Leaves for Google or GitHub, which send the person back here logged in. */
-export async function logIn(provider: Provider) {
-  const { error } = await supabase!.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } })
+/** Leaves for Google, which sends the person back here logged in. */
+export async function logIn() {
+  const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } })
   if (error) throw new Error("Couldn't open the log-in page. Try again in a minute.")
 }
 

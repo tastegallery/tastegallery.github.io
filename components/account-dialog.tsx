@@ -2,14 +2,9 @@
 
 import * as React from "react"
 import { X } from "lucide-react"
-import { changeUsername, deleteAccount, logIn, logOut, type Provider } from "@/lib/account"
+import { changeUsername, deleteAccount, logIn, logOut } from "@/lib/account"
 
 export type AccountView = "login" | "username" | "account"
-
-const PROVIDERS: [Provider, string][] = [
-  ["google", "Google"],
-  ["github", "GitHub"],
-]
 
 const field = "w-full rounded-none border-b border-black/30 bg-transparent pb-2 font-serif text-2xl outline-none placeholder:text-black/30 focus:border-black"
 const primary = "rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40"
@@ -169,11 +164,9 @@ export function AccountDialog({ view, username, onRename, onClose }: Props) {
           </form>
         ) : (
           <div className="flex flex-col gap-3 text-sm">
-            {PROVIDERS.map(([id, name]) => (
-              <button key={id} type="button" disabled={busy} onClick={() => attempt(() => logIn(id))} className={primary}>
-                Continue with {name}
-              </button>
-            ))}
+            <button type="button" disabled={busy} onClick={() => attempt(logIn)} className={primary}>
+              Continue with Google
+            </button>
             {note && <p role="alert">{note}</p>}
             <p className="mt-3 text-[13px] text-black/60">New here? This makes your account too. Your email stays private.</p>
           </div>
