@@ -373,6 +373,12 @@ dialog.sheet[open]:not(:modal) {
   letter-spacing: -0.01em;
 }
 @media (min-width: 721px) {
+  /* Messages get a line of their own, so long names fit. */
+  .people-note {
+    position: absolute;
+    top: calc(100% - 4px);
+    left: 0;
+  }
   /* Names stop short of the wordmark and scroll instead. */
   .people > div:first-of-type {
     flex: none;
@@ -394,6 +400,42 @@ dialog.sheet[open]:not(:modal) {
   .people-note {
     top: 86px;
     height: 54px;
+    font-size: 14px;
     padding-block: 18px 0;
+  }
+}
+
+/* Save username and Copy link: Carbon's square outline button. Black slides in from the left, and back out the same way. */
+.sweep {
+  border: 1px solid #000;
+  padding: 10px 20px;
+  background: linear-gradient(#000, #000) no-repeat left / 0% 100%;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 24px;
+  transition:
+    background-size 0.24s cubic-bezier(0.2, 0, 0.38, 0.9),
+    color 0.24s cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+.sweep:active:not(:disabled) {
+  background-size: 100% 100%;
+  color: #fff;
+}
+@media (hover: hover) {
+  .sweep:hover:not(:disabled) {
+    background-size: 100% 100%;
+    color: #fff;
+  }
+}
+.sweep:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+.sweep:disabled {
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep {
+    transition: none;
   }
 }

@@ -5,7 +5,7 @@ import { X } from "lucide-react"
 import { changeUsername, deleteAccount, logOut, setAvatar, type Profile } from "@/lib/account"
 import { squarePicture } from "@/lib/picture"
 import { Avatar } from "./avatar"
-import { primary, UsernameField } from "./welcome"
+import { UsernameField } from "./welcome"
 
 type Props = { me: Profile; onChange: (change: Partial<Profile>) => void; onClose: () => void }
 
@@ -103,7 +103,7 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
               >
                 <UsernameField label="New username" value={username} />
                 <div className="mt-4 flex items-center gap-5">
-                  <button type="submit" disabled={busy} className={primary}>
+                  <button type="submit" disabled={busy} className="sweep">
                     Save username
                   </button>
                   <button
@@ -134,7 +134,7 @@ export function AccountDialog({ me, onChange, onClose }: Props) {
             <p className="text-black/60">Send a friend this link so they can add you.</p>
             <p className="mt-2 font-serif text-lg leading-snug break-all">{link}</p>
             <div className="mt-6 flex items-center gap-5">
-              <button type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link)).then((ok) => setNote(ok ? "Link copied." : "Select the link above to copy it."))} className={primary}>
+              <button type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link)).then((ok) => setNote(ok ? "Link copied." : "Select the link above to copy it."))} className="sweep">
                 Copy link
               </button>
               <button

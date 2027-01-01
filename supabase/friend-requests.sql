@@ -60,8 +60,8 @@ begin
   if me is null then raise exception 'Log in to add friends.'; end if;
   if not exists (select 1 from public.profiles where id = me) then raise exception 'Choose a username first.'; end if;
   select id into person from public.profiles where username = lower(name);
-  if person is null then raise exception 'Nobody here is called %.', name; end if;
-  if person = me then raise exception 'That''s you.'; end if;
+  if person is null then raise exception 'Can''t find %. Check the spelling.', name; end if;
+  if person = me then raise exception 'That''s your own username.'; end if;
   update public.friends set accepted_at = now() where user_id = person and friend_id = me and accepted_at is null;
   if public.are_friends(me, person) then return 'friends'; end if;
   if (select count(*) from public.friends where user_id = me) >= 500 then raise exception 'You have reached 500 friends.'; end if;

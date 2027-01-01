@@ -20,6 +20,8 @@ export const supabase = ACCOUNTS ? createClient(url, key, { auth: { flowType: "p
 async function call<T>(name: string, args: object = {}): Promise<T> {
   const { data, error } = await supabase!.rpc(name, args)
   if (!error) return data as T
+  // The site is newer than its database.
+  if (error.code === "PGRST202") throw new Error("This isn't switched on yet. Try again later.")
   throw new Error(error.code === "P0001" ? error.message : "Couldn't reach TasteGallery. Check your connection, then try again.")
 }
 

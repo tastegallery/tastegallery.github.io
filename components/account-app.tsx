@@ -138,9 +138,11 @@ export function AccountApp() {
         invite={invite}
         onAdd={async (text) => {
           const name = text.trim().replace(/^@/, "").toLowerCase()
+          if (me.friends.some((f) => f.username === name)) return `You and ${name} are already friends.`
+          if (me.sent.includes(name)) return `Already sent. Waiting for ${name}.`
           const result = await requestFriend(name)
           await refresh()
-          return result === "friends" ? `You and ${name} are friends.` : `Request sent to ${name}.`
+          return result === "friends" ? `You and ${name} are now friends.` : `Friend request sent to ${name}.`
         }}
         requests={
           me.requests.length || me.sent.length

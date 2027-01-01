@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus } from "lucide-react"
+import { Check, Plus } from "lucide-react"
 import { Avatar } from "./avatar"
 
 /** `avatar` is left out where people have no pictures. */
@@ -34,6 +34,7 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
   const [text, setText] = React.useState(invite)
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState("")
+  const [worked, setWorked] = React.useState(false)
   React.useEffect(() => {
     if (!note) return
     const timer = window.setTimeout(() => setNote(""), 5000)
@@ -48,6 +49,7 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
     try {
       return { said: (await work()) ?? "" }
     } catch (e) {
+      setWorked(false)
       setNote((e as Error).message)
       return null
     } finally {
@@ -99,6 +101,7 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
               const done = text.trim() && (await attempt(() => onAdd(text)))
               if (!done) return
               close()
+              setWorked(true)
               setNote(done.said)
             }}
             className="shrink-0"
@@ -139,7 +142,8 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
         </button>
       )}
       {note && (
-        <span role="alert" className="people-note min-w-0 truncate" title={note}>
+        <span role={worked ? "status" : "alert"} className="people-note min-w-0 truncate" title={note}>
+          {worked && <Check size={15} strokeWidth={1.5} className="mr-1.5 inline align-[-2px]" />}
           {note}
         </span>
       )}

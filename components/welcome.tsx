@@ -9,8 +9,6 @@ const roboto = Roboto({ weight: "500", subsets: ["latin"] })
 
 export const field = "w-full rounded-none border-b border-black/30 bg-transparent pb-2 font-serif text-2xl outline-none placeholder:text-black/30 focus:border-black"
 
-export const primary = "rounded bg-black px-5 py-2.5 font-serif text-base text-white disabled:opacity-40"
-
 export function UsernameField({ label, value }: { label: string; value?: string }) {
   return <input name="username" required autoFocus aria-label={label} placeholder="Username" defaultValue={value} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} className={field} />
 }
@@ -70,7 +68,7 @@ export function Welcome({ nameless, invite, problem, onNamed }: { nameless: bool
             <UsernameField label="Choose a username" />
             {note && <p role="alert" className="mt-4">{note}</p>}
             <div className="mt-6 flex items-center gap-5">
-              <button type="submit" disabled={busy} className={primary}>
+              <button type="submit" disabled={busy} className="sweep">
                 Save username
               </button>
               <button type="button" disabled={busy} onClick={() => attempt(logOut)} className="line-button">
