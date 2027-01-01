@@ -33,20 +33,6 @@ alter table public.weeks enable row level security;
 alter table public.friends enable row level security;
 revoke all on public.profiles, public.weeks, public.friends from anon, authenticated;
 
--- Signing up creates the profile, using the username from the sign-up form.
-create function public.create_profile() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  insert into public.profiles (id, username) values (new.id, lower(new.raw_user_meta_data ->> 'username'));
-  return new;
-end $$;
-create trigger create_profile after insert on auth.users for each row execute function public.create_profile();
-
-create function public.username_free(name text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select not exists (select 1 from public.profiles where username = lower(name));
-$$;
-
 create function public.weeks_of(person uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(to_char(week, 'YYYY-MM-DD'), songs), '{}'::jsonb) from public.weeks where user_id = person;
@@ -103,15 +89,17 @@ language sql security definer set search_path = '' as $$
   delete from public.friends where user_id = auth.uid() and friend_id = (select id from public.profiles where username = lower(name));
 $$;
 
--- Friends stay connected, as they are stored by id. Links with the old username stop working.
+-- Someone new picks a username after logging in, which creates their profile. Later it renames them:
+-- friends stay connected, as they are stored by id, but links with the old username stop working.
 create function public.change_username(name text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   wanted text := lower(trim(name));
 begin
-  if auth.uid() is null then raise exception 'Log in to change your username.'; end if;
+  if auth.uid() is null then raise exception 'Log in to choose a username.'; end if;
   if wanted is null or wanted !~ '^[a-z0-9_]{3,20}$' then raise exception 'Usernames are 3 to 20 letters, numbers or underscores.'; end if;
-  update public.profiles set username = wanted where id = auth.uid();
+  insert into public.profiles (id, username) values (auth.uid(), wanted)
+  on conflict (id) do update set username = excluded.username;
   return wanted;
 exception when unique_violation then
   raise exception '% is taken. Try another username.', wanted;
@@ -124,5 +112,5 @@ language sql security definer set search_path = '' as $$
 $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.username_free(text), public.portfolio(text) to anon, authenticated;
+grant execute on function public.portfolio(text) to anon, authenticated;
 grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.change_username(text), public.delete_account() to authenticated;

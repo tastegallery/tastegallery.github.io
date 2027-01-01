@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { addFriend, loadMe, loadPortfolio, removeFriend, saveWeek, supabase } from "@/lib/account"
+import { addFriend, loadMe, loadPortfolio, loginProblem, removeFriend, saveWeek, supabase } from "@/lib/account"
 import type { Week, Weeks } from "@/lib/weeks"
 import { AccountDialog, type AccountView } from "./account-dialog"
 import { PeopleBar } from "./people-bar"
@@ -21,13 +21,16 @@ export function AccountApp({ example }: { example: Published }) {
   const [me, setMe] = React.useState<{ username: string; friends: string[] } | null>(null)
   const [viewing, setViewing] = React.useState<{ username: string; weeks: Weeks } | null>(null)
   const [ready, setReady] = React.useState(false)
-  const [error, setError] = React.useState("")
+  const [error, setError] = React.useState(loginProblem)
+  // Logged in, but without a username yet.
+  const [nameless, setNameless] = React.useState(false)
   const [dialog, setDialog] = React.useState<AccountView | null>(null)
   const preview = usePreview()
 
   // Follow a shared link such as ?u=name.
   React.useEffect(() => {
     const name = new URLSearchParams(location.search).get("u")
+    if (loginProblem) history.replaceState(null, "", location.pathname)
     if (name) loadPortfolio(name).then(setViewing, (e: Error) => setError(e.message))
   }, [])
 
@@ -45,6 +48,9 @@ export function AccountApp({ example }: { example: Published }) {
           if (user !== next) return
           setMe(account && { username: account.username, friends: account.friends })
           setWeeks(account?.weeks ?? null)
+          setNameless(!!next && !account)
+          if (next) setError("")
+          if (next && !account) setDialog("username")
         } catch (e) {
           setError((e as Error).message)
         }
@@ -64,7 +70,12 @@ export function AccountApp({ example }: { example: Published }) {
     history.replaceState(null, "", location.pathname + (next ? "?u=" + next.username : ""))
   }
   const rename = (username: string) => {
-    if (!me) return
+    if (!me) {
+      setMe({ username, friends: [] })
+      setWeeks({})
+      setNameless(false)
+      return
+    }
     // The address may hold the old name, from following one's own link.
     if (viewing?.username === me.username) {
       setViewing(null)
@@ -109,16 +120,11 @@ export function AccountApp({ example }: { example: Published }) {
             {me.username}
           </button>
         ) : (
-          <>
-            <button type="button" onClick={() => setDialog("login")} className="text-black/40 hover:text-black">
-              Log in
-            </button>
-            <button type="button" onClick={() => setDialog("signup")}>Sign up</button>
-          </>
+          <button type="button" onClick={() => setDialog(nameless ? "username" : "login")}>{nameless ? "Choose a username" : "Log in"}</button>
         )}
       </PeopleBar>
       <Portfolio key={own ? "u-" + own.username : me ? "own" : "example"} weeks={shown} preview={preview} save={me && !own ? save : undefined} />
-      {dialog && <AccountDialog view={dialog} username={me?.username} onSwitch={setDialog} onRename={rename} onClose={() => setDialog(null)} />}
+      {dialog && <AccountDialog view={dialog} username={me?.username} onRename={rename} onClose={() => setDialog(null)} />}
     </main>
   )
 }

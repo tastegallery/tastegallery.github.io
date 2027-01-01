@@ -8,7 +8,13 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_KEY ?? ""
 /** Accounts are on when the site is built with a Supabase project. Otherwise songs live in files. */
 export const ACCOUNTS = !!url && !!key
 
-export const supabase = ACCOUNTS ? createClient(url, key) : null
+// Read before the client starts, as it may tidy the address.
+const returned = typeof location === "undefined" ? null : new URLSearchParams(location.search)
+
+/** Why coming back from Google or GitHub didn't log the person in, if it didn't. */
+export const loginProblem = !returned?.has("error") ? "" : returned.get("error") === "access_denied" ? "Log-in was cancelled." : "Logging in didn't work. Try again."
+
+export const supabase = ACCOUNTS ? createClient(url, key, { auth: { flowType: "pkce" } }) : null
 
 // The database's own messages are written for people; anything else gets a plain one.
 async function call<T>(name: string, args: object = {}): Promise<T> {
@@ -43,31 +49,12 @@ export const removeFriend = (name: string) => call<void>("remove_friend", { name
 
 export const changeUsername = (name: string) => call<string>("change_username", { name })
 
-const authMessage = (e: { code?: string; message: string }) =>
-  ({
-    invalid_credentials: "That email and password don't match.",
-    user_already_exists: "There's already an account with that email. Log in instead.",
-    email_exists: "There's already an account with that email. Log in instead.",
-    weak_password: "Choose a longer password, at least 8 characters.",
-    email_address_invalid: "That email address doesn't look right.",
-    over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
-    email_not_confirmed: "Open the link in the email we sent you first, then log in.",
-  })[e.code ?? ""] ?? "Something went wrong. Try again in a minute."
+export type Provider = "google" | "github"
 
-export async function logIn(email: string, password: string) {
-  const { error } = await supabase!.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(authMessage(error))
-}
-
-/** Returns false when the person must open an email before they can log in. */
-export async function signUp(username: string, email: string, password: string): Promise<boolean> {
-  const name = username.trim().toLowerCase()
-  if (!/^[a-z0-9_]{3,20}$/.test(name)) throw new Error("Usernames are 3 to 20 letters, numbers or underscores.")
-  if (password.length < 8) throw new Error("Choose a longer password, at least 8 characters.")
-  if (!(await call<boolean>("username_free", { name }))) throw new Error(`${name} is taken. Try another username.`)
-  const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { username: name } } })
-  if (error) throw new Error(authMessage(error))
-  return !!data.session
+/** Leaves for Google or GitHub, which send the person back here logged in. */
+export async function logIn(provider: Provider) {
+  const { error } = await supabase!.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } })
+  if (error) throw new Error("Couldn't open the log-in page. Try again in a minute.")
 }
 
 export const logOut = () => supabase!.auth.signOut({ scope: "local" })

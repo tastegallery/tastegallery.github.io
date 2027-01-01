@@ -46,6 +46,8 @@ With a Supabase project, people can sign up, pick songs and add friends on the s
 Until one is connected, the site works as described above.
 
 1. Run `supabase/schema.sql` once in the project's SQL Editor.
-2. In this repo, open Settings > Secrets and variables > Actions > Variables. Add `SUPABASE_URL` and
+2. Under Authentication > Sign In / Providers, turn on Google and GitHub, and turn Email off. Under URL
+   Configuration, set the Site URL to the site's address.
+3. In this repo, open Settings > Secrets and variables > Actions > Variables. Add `SUPABASE_URL` and
    `SUPABASE_KEY` (the publishable key, never the secret one).
-3. Run the Pages workflow again.
+4. Run the Pages workflow again.
