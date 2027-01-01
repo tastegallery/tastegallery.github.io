@@ -5,7 +5,7 @@ import type { NextConfig } from "next"
 const pages = process.env.GITHUB_PAGES === "1"
 
 // Pages serves a repo at /its-name, except one called username.github.io, which gets the root.
-const repo = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "TasteList"
+const repo = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "TasteGallery"
 const base = pages && !repo.toLowerCase().endsWith(".github.io") ? "/" + repo : ""
 
 const nextConfig: NextConfig = {

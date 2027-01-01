@@ -2,7 +2,7 @@
 
 Six favorite songs for every week, with covers and previews.
 
-Live site: https://ckwon25.github.io/TasteList/
+Live site: https://ckwon25.github.io/TasteGallery/
 
 ## Pick songs
 
@@ -31,7 +31,7 @@ site are kept in that browser only.
 
 Each person needs a TasteGallery of their own:
 
-1. Fork this repo, keeping the name `TasteList`.
+1. Fork this repo, keeping the name `TasteGallery`.
 2. In the fork, open the Actions tab and enable workflows. Under Settings > Pages, set Source to "GitHub Actions".
 3. Clone it and run `npm install`.
 4. Replace the contents of `data/weeks.json` with `{}` and `data/friends.json` with `[]`.

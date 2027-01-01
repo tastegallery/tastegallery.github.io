@@ -9,12 +9,12 @@ const USERNAME = /^[a-z\d](?:[a-z\d-]{0,38})$/i
 export function friendUrl(text: string): string | null {
   const t = text.trim().replace(/^@/, "")
   const user = USERNAME.test(t) ? t : t.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s?#]+)/i)?.[1]
-  if (user) return USERNAME.test(user) ? `https://${user.toLowerCase()}.github.io/TasteList` : null
+  if (user) return USERNAME.test(user) ? `https://${user.toLowerCase()}.github.io/TasteGallery` : null
   try {
     const url = new URL(/^https?:\/\//i.test(t) ? t : "https://" + t)
     if (!url.hostname.includes(".") || url.username || url.port) return null
     const path = url.pathname.replace(/\/(index\.html)?$/, "")
-    return "https://" + url.hostname + (path || (url.hostname.endsWith(".github.io") ? "/TasteList" : ""))
+    return "https://" + url.hostname + (path || (url.hostname.endsWith(".github.io") ? "/TasteGallery" : ""))
   } catch {
     return null
   }
