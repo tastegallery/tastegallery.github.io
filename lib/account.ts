@@ -53,6 +53,11 @@ export async function loadPortfolio(username: string): Promise<Profile & { weeks
   return person
 }
 
+/** Drops songs kept from people who are no longer friends. */
+export function forgetOthers(friends: Profile[]) {
+  for (const name of portfolios.keys()) if (!friends.some((f) => f.username === name)) portfolios.delete(name)
+}
+
 const INVITE = "tastelist-invite"
 
 /** The username in a link such as ?u=name. Kept through logging in, which leaves the page. */

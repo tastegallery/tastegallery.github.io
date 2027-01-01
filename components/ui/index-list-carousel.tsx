@@ -56,7 +56,9 @@ const IL_CSS = `
 .il-pane{position:relative;min-height:0;min-width:0;overflow:hidden;container-type:size}
 .il-layer{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .6s ease,visibility 0s linear .6s}
 .il-layer[data-on='1']{visibility:visible;z-index:1;opacity:1;transition:opacity .6s ease,visibility 0s}
+.il-whose{display:none}
 @media (max-width:720px){
+  .il-whose{display:block;margin:4px 0 -8px;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--il-muted)}
   .il-root{--il-w:calc(100vw - 32px);--il-cols:2;--il-rows:3;--il-gap:14px;display:flex;flex-direction:column;height:auto;min-height:100svh;gap:18px;padding:92px 16px calc(28px + env(safe-area-inset-bottom));overflow:visible}
   .il-list{flex:none;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:26px;margin:0 -16px;padding:4px 16px 12px;overflow:auto hidden;border-bottom:1px solid var(--il-line)}
   .il-label,.il-more{display:none}
@@ -118,6 +120,7 @@ export default function IndexListCarousel({ slides, label = "Index", initial = 0
   return (
     <div className="il-root">
       <style>{IL_CSS}</style>
+      {label !== "Index" && <p className="il-whose">{label}</p>}
       <nav ref={list} className="il-list" aria-label={ariaLabel}>
         <div className="il-label" aria-hidden="true">
           <span>{label}</span>

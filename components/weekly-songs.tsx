@@ -90,7 +90,7 @@ export function WeeklySongs({ published }: { published?: Published }) {
             : undefined
         }
       />
-      <Portfolio key={friend?.url ?? "own"} weeks={friend?.weeks ?? weeks} preview={preview} save={published || friend ? undefined : save} />
+      <Portfolio key={friend?.url ?? "own"} weeks={friend?.weeks ?? weeks} preview={preview} owner={friend ? friendName(friend.url) : undefined} save={published || friend ? undefined : save} />
     </main>
   )
 }

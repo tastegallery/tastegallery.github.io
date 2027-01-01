@@ -44,8 +44,8 @@ export function useWeeks(store: (week: string, songs: Week | null) => Promise<We
   return { weeks, setWeeks, save }
 }
 
-/** One person's weeks. Without `save` they can be played but not changed. */
-export function Portfolio({ weeks, preview, save }: { weeks: Weeks; preview: Preview; save?: Save }) {
+/** One person's weeks. Without `save` they can be played but not changed. `owner` names whose they are, if not the visitor's. */
+export function Portfolio({ weeks, preview, owner, save }: { weeks: Weeks; preview: Preview; owner?: string; save?: Save }) {
   const [started] = React.useState(() => weeksStarted(new Date()))
   const [notice, setNotice] = React.useState("")
   const [editing, setEditing] = React.useState<{ week: string; slot: number } | null>(null)
@@ -60,7 +60,8 @@ export function Portfolio({ weeks, preview, save }: { weeks: Weeks; preview: Pre
   return (
     <>
       <IndexListCarousel
-        ariaLabel="Weeks"
+        ariaLabel={owner ? `${owner}'s weeks` : "Weeks"}
+        label={owner ? `${owner}'s index` : undefined}
         initial={ids.length - 1}
         listEnd={
           save && (

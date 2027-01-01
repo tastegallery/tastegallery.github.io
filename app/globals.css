@@ -327,7 +327,7 @@ button.slot:hover {
     background: #fff;
     font-size: 15px;
   }
-  .people button {
+  .people button:not(.line-button) {
     min-height: 44px;
   }
   dialog.sheet {

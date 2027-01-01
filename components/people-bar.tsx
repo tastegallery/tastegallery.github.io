@@ -35,6 +35,13 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState("")
   const [worked, setWorked] = React.useState(false)
+  // Whose Remove button was pressed once and now asks to be sure.
+  const [sure, setSure] = React.useState("")
+  React.useEffect(() => {
+    if (!sure) return
+    const timer = window.setTimeout(() => setSure(""), 5000)
+    return () => window.clearTimeout(timer)
+  }, [sure])
   React.useEffect(() => {
     if (!note) return
     const timer = window.setTimeout(() => setNote(""), 5000)
@@ -137,8 +144,19 @@ export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, i
         </button>
       )}
       {viewing && onRemove && !adding && (
-        <button type="button" onClick={() => attempt(onRemove)} className="shrink-0 text-black/40 hover:text-black">
-          Remove<span className="max-sm:hidden"> {viewing.name}</span>
+        <button
+          type="button"
+          onBlur={() => setSure("")}
+          onClick={async () => {
+            if (sure !== viewing.id) return setSure(viewing.id)
+            setSure("")
+            if (!(await attempt(onRemove))) return
+            setWorked(true)
+            setNote(`${viewing.name} was removed.`)
+          }}
+          className="line-button shrink-0"
+        >
+          {sure === viewing.id ? "Yes, remove" : "Remove friend"}
         </button>
       )}
       {note && (

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { forgetInvite, loadMe, loadPortfolio, loginProblem, readInvite, removeFriend, requestFriend, saveWeek, supabase, type Me, type Profile } from "@/lib/account"
+import { forgetInvite, forgetOthers, loadMe, loadPortfolio, loginProblem, readInvite, removeFriend, requestFriend, saveWeek, supabase, type Me, type Profile } from "@/lib/account"
 import type { Week, Weeks } from "@/lib/weeks"
 import { AccountDialog } from "./account-dialog"
 import { FriendsDialog } from "./friends-dialog"
@@ -36,8 +36,10 @@ export function AccountApp() {
       setInvite(name)
       if (found) {
         // A link to a friend opens their songs. A link to anyone else offers to add them.
-        if (found.friends.some((f) => f.username === name)) setViewing(await loadPortfolio(name))
-        else {
+        if (found.friends.some((f) => f.username === name)) {
+          setInvite("")
+          setViewing(await loadPortfolio(name))
+        } else {
           history.replaceState(null, "", location.pathname)
           if (name === found.username) setInvite("")
         }
@@ -51,8 +53,18 @@ export function AccountApp() {
 
   const refresh = React.useCallback(async () => {
     const found = await loadMe()
-    if (found) setMe((now) => now && { ...now, friends: found.friends, requests: found.requests, sent: found.sent })
+    if (!found) return
+    forgetOthers(found.friends)
+    setMe((now) => now && { ...now, friends: found.friends, requests: found.requests, sent: found.sent })
+    // Someone who ended the friendship no longer shares their songs.
+    setViewing((now) => (now && found.friends.some((f) => f.username === now.username) ? now : null))
   }, [])
+
+  // The address follows whose songs are open.
+  const open = viewing?.username
+  React.useEffect(() => {
+    if (me) history.replaceState(null, "", location.pathname + (open ? "?u=" + open : ""))
+  }, [me, open])
 
   // Look for new requests and answers when coming back to the page.
   React.useEffect(() => {
@@ -103,7 +115,6 @@ export function AccountApp() {
     preview.stop()
     setError("")
     setViewing(next)
-    history.replaceState(null, "", location.pathname + (next ? "?u=" + next.username : ""))
   }
   const shown = viewing?.weeks ?? weeks
 
@@ -168,7 +179,7 @@ export function AccountApp() {
           {me.username}
         </button>
       </PeopleBar>
-      <Portfolio key={viewing ? "u-" + viewing.username : "own"} weeks={shown} preview={preview} save={viewing ? undefined : save} />
+      <Portfolio key={viewing ? "u-" + viewing.username : "own"} weeks={shown} preview={preview} owner={viewing?.username} save={viewing ? undefined : save} />
       {account && <AccountDialog me={me} onChange={change} onClose={() => setAccount(false)} />}
       {friendsOpen && (
         <FriendsDialog
