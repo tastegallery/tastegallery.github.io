@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Weekly songs",
+  title: "TasteList",
   description: "Six favorite songs for every week.",
 }
 

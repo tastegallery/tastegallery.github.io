@@ -23,30 +23,35 @@ async function call<T>(name: string, args: object = {}): Promise<T> {
   throw new Error(error.code === "P0001" ? error.message : "Couldn't reach TasteList. Check your connection, then try again.")
 }
 
-export type Me = { username: string; weeks: Weeks; friends: string[] }
+export type Profile = { username: string; avatar: string | null }
+export type Me = Profile & { weeks: Weeks; friends: Profile[] }
+
+// Before pictures were added, the database sent friends as plain names.
+const profile = (p: Profile | string): Profile => (typeof p === "string" ? { username: p, avatar: null } : { username: p.username, avatar: p.avatar ?? null })
 
 export async function loadMe(): Promise<Me | null> {
-  const me = await call<Me | null>("me")
-  return me && { ...me, weeks: cleanWeeks(me.weeks) }
+  const me = await call<(Profile & { weeks: unknown; friends: (Profile | string)[] }) | null>("me")
+  return me && { ...profile(me), weeks: cleanWeeks(me.weeks), friends: me.friends.map(profile) }
 }
 
-const portfolios = new Map<string, Weeks>()
+const portfolios = new Map<string, Profile & { weeks: Weeks }>()
 
-export async function loadPortfolio(name: string): Promise<{ username: string; weeks: Weeks }> {
+export async function loadPortfolio(name: string): Promise<Profile & { weeks: Weeks }> {
   const username = name.trim().replace(/^@/, "").toLowerCase()
   const known = portfolios.get(username)
-  if (known) return { username, weeks: known }
-  const found = await call<{ username: string; weeks: unknown } | null>("portfolio", { name: username })
+  if (known) return known
+  const found = await call<(Profile & { weeks: unknown }) | null>("portfolio", { name: username })
   if (!found) throw new Error(`Nobody here is called ${username}.`)
-  const weeks = cleanWeeks(found.weeks)
-  portfolios.set(username, weeks)
-  return { username: found.username, weeks }
+  const person = { ...profile(found), weeks: cleanWeeks(found.weeks) }
+  portfolios.set(username, person)
+  return person
 }
 
 export const saveWeek = (day: string, list: Week | null) => call<void>("save_week", { day, list })
 export const addFriend = (name: string) => call<string>("add_friend", { name: name.trim().replace(/^@/, "") })
 export const removeFriend = (name: string) => call<void>("remove_friend", { name })
 
+export const setAvatar = (picture: string | null) => call<void>("set_avatar", { picture })
 export const changeUsername = (name: string) => call<string>("change_username", { name })
 
 /** Leaves for Google, which sends the person back here logged in. */

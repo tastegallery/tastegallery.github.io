@@ -6,7 +6,12 @@
 create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
-  created_at timestamptz not null default now()
+  avatar text,
+  created_at timestamptz not null default now(),
+  constraint avatar_is_picture check (length(avatar) < 30000 and (
+    avatar ~ '^https://lh3\.googleusercontent\.com/[A-Za-z0-9_/=.-]+$'
+    or avatar ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'
+  ))
 );
 
 create table public.weeks (
@@ -41,16 +46,17 @@ $$;
 -- Anyone who knows a username can see that person's songs. Usernames can't be listed.
 create function public.portfolio(name text) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('username', username, 'weeks', public.weeks_of(id)) from public.profiles where username = lower(name);
+  select jsonb_build_object('username', username, 'avatar', avatar, 'weeks', public.weeks_of(id)) from public.profiles where username = lower(name);
 $$;
 
 create function public.me() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'username', p.username,
+    'avatar', p.avatar,
     'weeks', public.weeks_of(p.id),
     'friends', coalesce((
-      select jsonb_agg(f.username order by l.created_at)
+      select jsonb_agg(jsonb_build_object('username', f.username, 'avatar', f.avatar) order by l.created_at)
       from public.friends l join public.profiles f on f.id = l.friend_id
       where l.user_id = p.id
     ), '[]'::jsonb)
@@ -89,6 +95,14 @@ language sql security definer set search_path = '' as $$
   delete from public.friends where user_id = auth.uid() and friend_id = (select id from public.profiles where username = lower(name));
 $$;
 
+-- The photo on the person's Google account, if there is one.
+create function public.google_photo(person uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select raw_user_meta_data ->> 'avatar_url' from auth.users
+  where id = person and length(raw_user_meta_data ->> 'avatar_url') < 1000
+    and raw_user_meta_data ->> 'avatar_url' ~ '^https://lh3\.googleusercontent\.com/[A-Za-z0-9_/=.-]+$';
+$$;
+
 -- Someone new picks a username after logging in, which creates their profile. Later it renames them:
 -- friends stay connected, as they are stored by id, but links with the old username stop working.
 create function public.change_username(name text) returns text
@@ -98,11 +112,19 @@ declare
 begin
   if auth.uid() is null then raise exception 'Log in to choose a username.'; end if;
   if wanted is null or wanted !~ '^[a-z0-9_]{3,20}$' then raise exception 'Usernames are 3 to 20 letters, numbers or underscores.'; end if;
-  insert into public.profiles (id, username) values (auth.uid(), wanted)
+  insert into public.profiles (id, username, avatar) values (auth.uid(), wanted, public.google_photo(auth.uid()))
   on conflict (id) do update set username = excluded.username;
   return wanted;
 exception when unique_violation then
   raise exception '% is taken. Try another username.', wanted;
+end $$;
+
+-- Saves a small square picture, or removes it when `picture` is null.
+create function public.set_avatar(picture text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Log in to change your picture.'; end if;
+  update public.profiles set avatar = picture where id = auth.uid();
 end $$;
 
 -- Deletes the account and, with it, every song and friend saved under it.
@@ -113,4 +135,4 @@ $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.portfolio(text) to anon, authenticated;
-grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.change_username(text), public.delete_account() to authenticated;
+grant execute on function public.me(), public.save_week(date, jsonb), public.add_friend(text), public.remove_friend(text), public.change_username(text), public.set_avatar(text), public.delete_account() to authenticated;

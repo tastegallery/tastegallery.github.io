@@ -2,12 +2,15 @@
 
 import * as React from "react"
 import { Plus } from "lucide-react"
+import { Avatar } from "./avatar"
 
-export type Person = { id: string; name: string }
+/** `avatar` is left out where people have no pictures. */
+export type Person = { id: string; name: string; avatar?: string | null }
 
 type Props = {
   /** The first name on the line, for the site's or the visitor's own songs. */
   self: string
+  selfAvatar?: string | null
   friends: Person[]
   /** Whoever is being viewed, or null for `self`. */
   viewing: Person | null
@@ -22,7 +25,7 @@ type Props = {
 }
 
 /** One line of names above the index. Choosing one shows that person's songs. */
-export function PeopleBar({ self, friends, viewing, onView, onAdd, onRemove, placeholder, children }: Props) {
+export function PeopleBar({ self, selfAvatar, friends, viewing, onView, onAdd, onRemove, placeholder, children }: Props) {
   const [adding, setAdding] = React.useState(false)
   const [text, setText] = React.useState("")
   const [busy, setBusy] = React.useState(false)
@@ -49,6 +52,7 @@ export function PeopleBar({ self, friends, viewing, onView, onAdd, onRemove, pla
   }
 
   const name = (person: Person | null) => {
+    const avatar = person ? person.avatar : selfAvatar
     const on = (viewing?.id ?? null) === (person?.id ?? null)
     return (
       <button
@@ -56,8 +60,9 @@ export function PeopleBar({ self, friends, viewing, onView, onAdd, onRemove, pla
         type="button"
         aria-current={on ? "true" : undefined}
         onClick={() => attempt(() => onView(person?.id ?? null))}
-        className={"shrink-0 transition-colors hover:text-black " + (on ? "text-black" : "text-black/40")}
+        className={"flex shrink-0 items-center gap-2 transition-colors hover:text-black " + (on ? "text-black" : "text-black/40")}
       >
+        {avatar !== undefined && <Avatar name={person?.name ?? self} src={avatar} size={24} />}
         {person?.name ?? self}
       </button>
     )
@@ -103,8 +108,9 @@ export function PeopleBar({ self, friends, viewing, onView, onAdd, onRemove, pla
             />
           </form>
         ) : (
-          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="-m-1.5 shrink-0 p-1.5 text-black/40 hover:text-black">
+          <button type="button" aria-label="Add a friend" title="Add a friend" onClick={() => setAdding(true)} className="-m-1.5 flex shrink-0 items-center gap-1.5 p-1.5 text-black/40 hover:text-black">
             <Plus size={15} strokeWidth={1.5} />
+            {!friends.length && !viewing && "Add a friend"}
           </button>
         ))}
       {viewing && onRemove && !adding && (
