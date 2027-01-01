@@ -49,8 +49,15 @@ export function SongPicker({ title, current, preview, onPick, onClose }: Props) 
   const q = query.trim()
 
   React.useEffect(() => {
-    dialog.current?.showModal()
-    return () => busy.current?.abort()
+    // On touch screens it opens as a plain sheet: a modal one would block SoundCloud's player, which some phones need tapped.
+    const sheet = matchMedia("(hover: none)").matches
+    if (sheet) dialog.current?.show()
+    else dialog.current?.showModal()
+    document.documentElement.style.overflow = sheet ? "hidden" : ""
+    return () => {
+      document.documentElement.style.overflow = ""
+      busy.current?.abort()
+    }
   }, [])
 
   const keep = (next: List[]) => {
@@ -129,7 +136,7 @@ export function SongPicker({ title, current, preview, onPick, onClose }: Props) 
   // After a visit to SoundCloud, a link copied there is picked up on the way back.
   const visiting = React.useRef(false)
   const returned = React.useEffectEvent(async () => {
-    if (!visiting.current) return
+    if (!visiting.current || document.hidden) return
     const link = soundCloudLink(await navigator.clipboard.readText().catch(() => ""))
     if (!link) return
     visiting.current = false
@@ -138,8 +145,18 @@ export function SongPicker({ title, current, preview, onPick, onClose }: Props) 
   React.useEffect(() => {
     const back = () => returned()
     window.addEventListener("focus", back)
-    return () => window.removeEventListener("focus", back)
+    document.addEventListener("visibilitychange", back)
+    return () => {
+      window.removeEventListener("focus", back)
+      document.removeEventListener("visibilitychange", back)
+    }
   }, [])
+
+  const paste = async () => {
+    const text = await navigator.clipboard.readText().catch(() => "")
+    if (soundCloudLink(text)) type(text)
+    else setNote("There's no SoundCloud link on your clipboard. Copy one in SoundCloud with Share, then Copy Link.")
+  }
 
   const visit = () => {
     visiting.current = true
@@ -180,9 +197,9 @@ export function SongPicker({ title, current, preview, onPick, onClose }: Props) 
         onClose()
       }}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-      className="m-auto h-[min(620px,92svh)] w-[min(560px,94vw)] overflow-hidden rounded border border-black/30 bg-white p-0 text-black backdrop:bg-white/80"
+      className="sheet m-auto h-[min(620px,92svh)] w-[min(560px,94vw)] overflow-hidden rounded border border-black/30 bg-white p-0 text-black backdrop:bg-white/80"
     >
-      <div className="flex h-full flex-col p-7">
+      <div className="flex h-full flex-col p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:p-7">
         <div className="mb-6 flex items-center justify-between gap-4 text-sm text-black/60">
           <h2>{title}</h2>
           <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="-m-2.5 grid size-10 place-items-center hover:text-black">
@@ -222,6 +239,11 @@ export function SongPicker({ title, current, preview, onPick, onClose }: Props) 
               onKeyDown={(e) => e.key === "Enter" && q && !isLink && !shown.length && visit()}
               className="w-full border-b border-black/30 pb-2 font-serif text-[28px] tracking-[-0.01em] outline-none placeholder:text-black/30 focus:border-black"
             />
+            {!open && !q && (
+              <button type="button" onClick={paste} className="paste mt-4 self-start rounded bg-black px-5 py-2.5 font-serif text-base text-white">
+                Paste link
+              </button>
+            )}
             {open && (
               <div className="flex items-baseline gap-5 pt-4 text-sm">
                 <p className="min-w-0 truncate">

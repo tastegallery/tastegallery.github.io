@@ -123,7 +123,8 @@ export function ClipChooser({ song, preview, saving, error, onSave, children }: 
       )}
 
       {error && <p role="alert" className="mb-3 font-semibold">{error}</p>}
-      <div className="flex items-center gap-5 text-sm">
+      {status === "blocked" && <p role="status" className="mb-3 text-sm">Your phone needs one tap in the player below: choose Listen in browser.</p>}
+      <div className={"flex items-center gap-5 text-sm " + (status === "blocked" ? "mb-60" : "")}>
         <button type="button" aria-label={status === "playing" ? "Pause" : "Play your 15 seconds"} onClick={() => preview.toggle(clip)} className="mr-auto rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
           <PlayRing status={status} progress={progress} size={48} />
         </button>

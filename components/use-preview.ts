@@ -6,7 +6,12 @@ import { CLIP, isSoundCloud, type Song } from "@/lib/weeks"
 
 export type Preview = ReturnType<typeof usePreview>
 
-type Status = "loading" | "playing" | "paused" | "failed"
+/** `blocked`: the phone wants a tap on SoundCloud's own play button first, so that player is showing. */
+type Status = "loading" | "playing" | "paused" | "failed" | "blocked"
+
+const touchScreen = () => matchMedia("(hover: none)").matches
+const HIDDEN = "position:fixed;left:0;bottom:0;width:300px;height:120px;border:0;opacity:0;pointer-events:none;z-index:-1"
+const SHOWN = "position:fixed;left:0;right:0;bottom:0;width:100%;height:calc(240px + env(safe-area-inset-bottom));border:0;background:#fff;box-shadow:0 -1px 0 rgb(0 0 0/.15);z-index:2147483647"
 
 /**
  * One shared player, so only one song ever plays at a time. New songs all come
@@ -25,6 +30,7 @@ export function usePreview() {
   const turn = React.useRef(0)
   const source = React.useRef<"apple" | "soundcloud">("apple")
   const giveUp = React.useRef(0)
+  const ask = React.useRef(0)
 
   React.useEffect(() => {
     const a = new Audio()
@@ -88,6 +94,16 @@ export function usePreview() {
       w.player.setVolume(0)
       w.player.play()
       w.player.seekTo(clip.current.start)
+      // iPhones may only allow sound after a tap inside SoundCloud's player itself.
+      window.clearTimeout(ask.current)
+      if (touchScreen()) {
+        ask.current = window.setTimeout(() => {
+          if (mine !== turn.current || !clip.current.seeking || widget.current !== w) return
+          window.clearTimeout(giveUp.current)
+          w.frame.style.cssText = SHOWN
+          setStatus("blocked")
+        }, 4000)
+      }
     }
     if (widget.current?.ready) {
       if (widget.current.loaded === next.id) start()
@@ -138,6 +154,8 @@ export function usePreview() {
         if (into < -500 || into > 3000) return
         c.seeking = false
         window.clearTimeout(giveUp.current)
+        window.clearTimeout(ask.current)
+        entry.frame.style.cssText = HIDDEN
         player.setVolume(100)
         setStatus("playing")
       }
@@ -168,6 +186,8 @@ export function usePreview() {
     setProgress(0)
     setStatus("loading")
     window.clearTimeout(giveUp.current)
+    window.clearTimeout(ask.current)
+    if (widget.current) widget.current.frame.style.cssText = HIDDEN
     try {
       if (sc) {
         giveUp.current = window.setTimeout(() => mine === turn.current && setStatus("failed"), 15_000)
@@ -182,7 +202,9 @@ export function usePreview() {
   const stop = () => {
     turn.current++
     window.clearTimeout(giveUp.current)
+    window.clearTimeout(ask.current)
     audio.current?.pause()
+    if (widget.current) widget.current.frame.style.cssText = HIDDEN
     if (widget.current?.ready) widget.current.player.pause()
     setStatus("paused")
     setProgress(0)
